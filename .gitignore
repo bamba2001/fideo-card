@@ -49,3 +49,6 @@ next-env.d.ts
 
 # exemple de configuration (sans secrets)
 !.env.example
+
+.vercel
+.env*
