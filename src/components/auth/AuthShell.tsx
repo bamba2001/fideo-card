@@ -51,6 +51,7 @@ export function AuthShell({
   footer?: React.ReactNode;
 }) {
   const v = VARIANTS[variant];
+  const points = process.env.NODE_ENV === "production" ? v.points.filter((p) => !p.toLowerCase().includes("démonstration")) : v.points;
 
   if (variant === "admin") {
     return (
@@ -136,7 +137,7 @@ export function AuthShell({
               <h2 className="text-balance text-3xl font-bold leading-[1.12] tracking-tight">{v.heading}</h2>
               <p className="mt-3 max-w-md text-[15px] leading-relaxed text-creme/75">{v.text}</p>
               <ul className="mt-5 space-y-2.5">
-                {v.points.map((p) => (
+                {points.map((p) => (
                   <li key={p} className="flex items-center gap-2.5 text-sm text-creme/90">
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-or text-anthracite">
                       <IconCheck className="h-3 w-3" strokeWidth={3} />

@@ -23,6 +23,7 @@ export default async function AdminPage() {
         }))}
         preinscriptions={overview.preinscriptions}
         messages={overview.messages}
+        pendingPayments={overview.pendingPayments}
       />
     </div>
   );

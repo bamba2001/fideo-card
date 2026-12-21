@@ -622,9 +622,11 @@ export default function Home() {
                   Ouvrir l’espace commerçant
                   <IconArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
                 </Link>
-                <p className="mt-3 text-xs text-anthracite/50">
-                  Compte de démonstration : +221 77 123 45 67, code affiché à l’écran.
-                </p>
+                {process.env.NODE_ENV !== "production" && (
+                  <p className="mt-3 text-xs text-anthracite/50">
+                    Compte de démonstration : +221 77 123 45 67, code affiché à l’écran.
+                  </p>
+                )}
               </div>
             </Reveal>
           </div>

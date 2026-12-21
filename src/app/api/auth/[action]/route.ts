@@ -1,12 +1,14 @@
 import { fail, ok, readJson, slugify, str } from "@/lib/api";
 import {
-  audit, clearSessionCookie, normalizePhone, requestOtp, setSessionCookie, verifyOtp, verifyPin,
+  audit, clearSessionCookie, clientIp, getSession, hashPin, normalizePhone, requestOtp, setSessionCookie,
+  verifyOtp, verifyPin, PIN_IP_MAX_FAILURES, PIN_IP_WINDOW_MINUTES, PIN_LOCK_MINUTES, PIN_MAX_ATTEMPTS,
   type Merchant, type MerchantUser,
 } from "@/lib/auth";
 import { isRealWhatsApp } from "@/lib/messaging";
 import { get, now, run, tx } from "@/lib/db";
 import { templateForMetier, METIERS } from "@/lib/templates";
-import { getSession } from "@/lib/auth";
+
+const PIN_GENERIC_ERROR = "Numéro ou code PIN incorrect.";
 
 export async function POST(req: Request, ctx: { params: Promise<{ action: string }> }) {
   const { action } = await ctx.params;
@@ -26,16 +28,20 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
     if (but === "admin" && !admin) return fail("Ce numéro n'est pas un compte administrateur.", 404);
     if (!admin && !user) return fail("Aucun compte trouvé avec ce numéro. Créez votre carte d'abord.", 404);
     const res = await requestOtp(phone, but);
-    if (!res.ok) return fail(res.error, 429);
+    if (!res.ok) return fail(res.error, res.status ?? 429);
     return ok({ devCode: res.devCode, simulated: !isRealWhatsApp() });
   }
 
   if (action === "verify-otp") {
     const but = body.but === "admin" ? "admin" : "connexion";
+    // Un code n'est jamais utilisable en production si WhatsApp n'est pas configuré.
+    if (process.env.NODE_ENV === "production" && !isRealWhatsApp()) {
+      return fail("L'envoi des codes par WhatsApp n'est pas encore activé. Contactez Fidéo Card.", 503);
+    }
     const res = await verifyOtp(str(body.telephone), but, str(body.code, 10));
     if (!res.ok) return fail(res.error, 401);
-    const phone = res.phone;
 
+    const phone = res.phone;
     const admin = await get<{ id: number; nom: string }>("SELECT * FROM admins WHERE telephone = ?", phone);
     if (admin && (but === "admin" || !(await get<MerchantUser>("SELECT * FROM merchant_users WHERE telephone = ? LIMIT 1", phone)))) {
       await setSessionCookie({ role: "admin", uid: admin.id, nom: admin.nom });
@@ -58,11 +64,65 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
     const phone = normalizePhone(body.telephone);
     const pin = str(body.pin, 8);
     if (!phone || !/^\d{4,6}$/.test(pin)) return fail("Entrez votre numéro et votre code PIN (4 chiffres).");
+
+    const ip = clientIp(req);
+    const ipSince = new Date(Date.now() - PIN_IP_WINDOW_MINUTES * 60 * 1000).toISOString();
+    const ipFailures = (await get<{ c: number }>(
+      "SELECT COUNT(*) AS c FROM login_attempts WHERE ip = ? AND created_at > ?", ip, ipSince,
+    ))?.c ?? 0;
+    if (ipFailures >= PIN_IP_MAX_FAILURES) {
+      return fail("Trop d'essais. Réessayez dans quelques minutes.", 429);
+    }
+
+    const recordFailure = async (telephone: string) => {
+      await run("INSERT INTO login_attempts (ip, telephone, created_at) VALUES (?, ?, ?)", ip, telephone, now());
+      // Garde la table légère : on supprime les essais de plus de 24 h.
+      await run("DELETE FROM login_attempts WHERE created_at < ?", new Date(Date.now() - 86400000).toISOString());
+    };
+
     const user = await get<MerchantUser>("SELECT * FROM merchant_users WHERE telephone = ? LIMIT 1", phone);
-    if (!user || !verifyPin(pin, user.pin_hash)) return fail("Numéro ou code PIN incorrect.", 401);
+    if (!user) {
+      await recordFailure(phone);
+      return fail(PIN_GENERIC_ERROR, 401);
+    }
+
+    const nowMs = Date.now();
+    let failed = user.failed_attempts ?? 0;
+    const lockedUntil = user.locked_until ? new Date(user.locked_until).getTime() : 0;
+    if (lockedUntil > nowMs) {
+      await recordFailure(phone);
+      return fail(`Trop d'essais. Réessayez dans ${PIN_LOCK_MINUTES} minutes.`, 429);
+    }
+    if (lockedUntil && lockedUntil <= nowMs) {
+      failed = 0;
+      await run("UPDATE merchant_users SET failed_attempts = 0, locked_until = NULL WHERE id = ?", user.id);
+    }
+
+    if (!verifyPin(pin, user.pin_hash)) {
+      failed += 1;
+      await recordFailure(phone);
+      if (failed >= PIN_MAX_ATTEMPTS) {
+        const until = new Date(nowMs + PIN_LOCK_MINUTES * 60 * 1000).toISOString();
+        await run("UPDATE merchant_users SET failed_attempts = ?, locked_until = ? WHERE id = ?", failed, until, user.id);
+        await audit(user.merchant_id, user.nom, "compte_verrouille", "merchant_user", { id: user.id, ip });
+        return fail(`Trop d'essais. Réessayez dans ${PIN_LOCK_MINUTES} minutes.`, 429);
+      }
+      await run("UPDATE merchant_users SET failed_attempts = ? WHERE id = ?", failed, user.id);
+      await audit(user.merchant_id, user.nom, "connexion_pin_echouee", "merchant_user", { id: user.id, ip, essai: failed });
+      return fail(PIN_GENERIC_ERROR, 401);
+    }
+
     const merchant = await get<Merchant>("SELECT * FROM merchants WHERE id = ?", user.merchant_id);
     if (!merchant) return fail("Commerce introuvable.", 404);
     if (merchant.statut !== "actif") return fail("Ce commerce est suspendu. Contactez Fidéo Card.", 403);
+
+    if ((user.failed_attempts ?? 0) !== 0 || user.locked_until) {
+      await run("UPDATE merchant_users SET failed_attempts = 0, locked_until = NULL WHERE id = ?", user.id);
+    }
+    // Conversion silencieuse des anciens hash (sel fixe) vers le nouveau format.
+    if (user.pin_hash && !user.pin_hash.startsWith("s1$")) {
+      await run("UPDATE merchant_users SET pin_hash = ? WHERE id = ?", hashPin(pin), user.id);
+    }
     await setSessionCookie({
       role: "merchant", uid: user.id, merchantId: merchant.id, staffRole: user.role, nom: user.nom,
     });

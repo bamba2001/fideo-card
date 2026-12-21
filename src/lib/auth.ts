@@ -1,4 +1,4 @@
-import { createHmac, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { all, get, now, run } from "./db";
@@ -42,16 +42,41 @@ export function formatPhone(phone: string): string {
 
 /* ---------------- PIN ---------------- */
 
+/** Sel aléatoire par utilisateur : format `s1$sel$hash`. */
 export function hashPin(pin: string): string {
-  const salt = "fideo-pin-salt";
-  return scryptSync(pin, salt, 32).toString("hex");
+  const salt = randomBytes(16).toString("hex");
+  const hash = scryptSync(pin, salt, 32).toString("hex");
+  return `s1$${salt}$${hash}`;
 }
 
-export function verifyPin(pin: string, hash: string | null): boolean {
-  if (!hash) return false;
-  const a = Buffer.from(hashPin(pin), "hex");
-  const b = Buffer.from(hash, "hex");
+/** Accepte le nouveau format (sel par utilisateur) et l'ancien (sel fixe). */
+export function verifyPin(pin: string, stored: string | null): boolean {
+  if (!stored) return false;
+  let salt = "fideo-pin-salt";
+  let hex = stored;
+  if (stored.startsWith("s1$")) {
+    const parts = stored.split("$");
+    if (parts.length !== 3) return false;
+    salt = parts[1];
+    hex = parts[2];
+  }
+  const a = scryptSync(pin, salt, 32);
+  const b = Buffer.from(hex, "hex");
   return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/* ---------------- Limites PIN ---------------- */
+
+export const PIN_MAX_ATTEMPTS = 5;
+export const PIN_LOCK_MINUTES = 15;
+export const PIN_IP_MAX_FAILURES = 15;
+export const PIN_IP_WINDOW_MINUTES = 10;
+
+/** IP du client derrière le proxy Vercel. */
+export function clientIp(req: Request): string {
+  const xff = req.headers.get("x-forwarded-for");
+  if (xff) return xff.split(",")[0].trim();
+  return req.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
 /* ---------------- Sessions ---------------- */
@@ -116,11 +141,20 @@ export async function getMerchantSession() {
 
 export type OtpPurpose = "connexion" | "inscription" | "client" | "admin";
 
-export type OtpRequestResult = { ok: true; devCode?: string } | { ok: false; error: string };
+export type OtpRequestResult = { ok: true; devCode?: string } | { ok: false; error: string; status?: number };
 
 export async function requestOtp(rawPhone: string, but: OtpPurpose): Promise<OtpRequestResult> {
   const phone = normalizePhone(rawPhone);
   if (!phone) return { ok: false, error: "Entrez un numéro de téléphone valide (ex. 77 123 45 67)." };
+  // En production, un code non envoyé (WhatsApp non configuré) ne doit jamais être créé
+  // ni renvoyé au navigateur.
+  if (process.env.NODE_ENV === "production" && !isRealWhatsApp()) {
+    return {
+      ok: false,
+      status: 503,
+      error: "L'envoi des codes par WhatsApp n'est pas encore activé. Contactez Fidéo Card.",
+    };
+  }
   const tenMinAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString();
   const recent = await get<{ c: number }>(
     "SELECT COUNT(*) AS c FROM otp_codes WHERE telephone = ? AND but = ? AND created_at > ?",
@@ -141,7 +175,8 @@ export async function requestOtp(rawPhone: string, but: OtpPurpose): Promise<Otp
     modele: "otp",
     canal: "whatsapp",
   });
-  return { ok: true, devCode: isRealWhatsApp() ? undefined : code };
+  // Le code à l'écran n'existe qu'en développement local.
+  return { ok: true, devCode: process.env.NODE_ENV !== "production" ? code : undefined };
 }
 
 export async function verifyOtp(rawPhone: string, but: OtpPurpose, code: string): Promise<{ ok: true; phone: string } | { ok: false; error: string }> {
@@ -179,7 +214,8 @@ export type Merchant = {
   inactive_jours: number; created_at: string;
 };
 export type MerchantUser = {
-  id: number; merchant_id: number; nom: string; telephone: string; role: "owner" | "staff"; pin_hash: string | null; created_at: string;
+  id: number; merchant_id: number; nom: string; telephone: string; role: "owner" | "staff"; pin_hash: string | null;
+  failed_attempts?: number; locked_until?: string | null; created_at: string;
 };
 export type Program = {
   id: number; merchant_id: number; type: "stamps" | "points" | "tiers"; params_json: string; design_json: string;

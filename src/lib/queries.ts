@@ -186,11 +186,19 @@ export async function adminOverview() {
   const messages = await all<{ id: number; telephone: string; contenu: string; statut: string; modele: string; envoye_le: string }>(
     "SELECT * FROM messages ORDER BY id DESC LIMIT 40",
   );
+  const pendingPayments = await all<{
+    id: number; reference: string; fournisseur: string; montant_fcfa: number; plan: string; created_at: string;
+    merchant_id: number; merchant_nom: string;
+  }>(
+    `SELECT p.id, p.reference, p.fournisseur, p.montant_fcfa, p.plan, p.created_at, p.merchant_id, m.nom AS merchant_nom
+     FROM payments p JOIN merchants m ON m.id = p.merchant_id
+     WHERE p.statut = 'en_attente' ORDER BY p.created_at DESC LIMIT 50`,
+  );
   const totals = {
     merchants: merchants.length,
     clients: merchants.reduce((s, m) => s + m.clients, 0),
     passages: merchants.reduce((s, m) => s + m.passages, 0),
     revenus: merchants.filter((m) => m.plan !== "gratuit" && m.statut === "actif").reduce((s, m) => s + (m.plan === "pro" ? 12000 : 5000), 0),
   };
-  return { merchants, preinscriptions, messages, totals };
+  return { merchants, preinscriptions, messages, pendingPayments, totals };
 }

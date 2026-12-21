@@ -11,6 +11,14 @@ import { createClient } from "@libsql/client";
 import fs from "node:fs";
 import path from "node:path";
 
+if (!process.argv.includes("--force-demo")) {
+  console.error(
+    "Ce script supprime TOUTES les tables de la base Turso et les remplace par les données de démo.\n" +
+      "Pour confirmer, relancez avec : node scripts/init-turso.mjs --force-demo",
+  );
+  process.exit(1);
+}
+
 const envPath = path.join(process.cwd(), ".env.local");
 if (fs.existsSync(envPath)) {
   for (const line of fs.readFileSync(envPath, "utf8").split(/\r?\n/)) {

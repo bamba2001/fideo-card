@@ -1,6 +1,7 @@
 import { fail, int, ok, readJson, str } from "@/lib/api";
 import { audit, getSession } from "@/lib/auth";
 import { get, run } from "@/lib/db";
+import { markPaymentPaid } from "@/lib/payments";
 import { planKeyOf, PLANS } from "@/lib/plans";
 
 export async function POST(req: Request) {
@@ -28,6 +29,22 @@ export async function POST(req: Request) {
     const r = await run("UPDATE preinscriptions SET statut = ? WHERE id = ?", statut, id);
     if (r.changes === 0) return fail("Pré-inscription introuvable.", 404);
     return ok({ message: "Statut mis à jour." });
+  }
+
+  if (action === "payment-confirm") {
+    const id = int(body.id, 0);
+    const payment = await get<{ id: number; merchant_id: number; statut: string; plan: string; reference: string; montant_fcfa: number }>(
+      "SELECT id, merchant_id, statut, plan, reference, montant_fcfa FROM payments WHERE id = ?", id,
+    );
+    if (!payment) return fail("Paiement introuvable.", 404);
+    if (payment.statut === "paye") return fail("Ce paiement est déjà confirmé.", 409);
+    const plan = planKeyOf(payment.plan);
+    if (plan === "gratuit") return fail("Paiement sans plan payant.", 422);
+    await markPaymentPaid({ id: payment.id, merchant_id: payment.merchant_id }, plan);
+    await audit(null, `admin:${s.uid}`, "paiement_confirme", "payment", {
+      id: payment.id, reference: payment.reference, merchantId: payment.merchant_id, plan, montant: payment.montant_fcfa,
+    });
+    return ok({ message: `Paiement ${payment.reference} confirmé : plan ${PLANS[plan].nom} activé.` });
   }
 
   return fail("Action inconnue.", 404);

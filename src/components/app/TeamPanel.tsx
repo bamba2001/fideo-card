@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { dateFr, phoneFr } from "@/lib/ui";
 
-type Employee = { id: number; nom: string; telephone: string; role: string; created_at: string };
+type Employee = { id: number; nom: string; telephone: string; role: string; created_at: string; locked: boolean; failed_attempts: number };
 type Store = { id: number; nom: string; adresse: string; quartier: string; ville: string };
 type Log = { id: number; acteur: string; action: string; entite: string; details: string; created_at: string };
 
@@ -78,10 +78,20 @@ export function TeamPanel({ employees, stores, logs, canEmployees, canStores, pl
                 </p>
                 <p className="text-xs text-anthracite/50">{phoneFr(u.telephone)} · depuis {dateFr(u.created_at)}</p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {u.locked && (
+                  <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-[10px] font-bold uppercase text-red-600 ring-1 ring-red-200">
+                    Verrouillé
+                  </span>
+                )}
                 <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${u.role === "owner" ? "bg-or/25 text-anthracite" : "bg-vert/10 text-vert"}`}>
                   {u.role === "owner" ? "Propriétaire" : "Employé"}
                 </span>
+                {u.locked && (
+                  <button type="button" disabled={busy} onClick={() => call("POST", { kind: "unlock", id: u.id }, "Compte déverrouillé.")} className="rounded-full bg-vert/10 px-2.5 py-1 text-xs font-semibold text-vert hover:bg-vert hover:text-creme disabled:opacity-60">
+                    Déverrouiller
+                  </button>
+                )}
                 {u.role === "staff" && (
                   <button type="button" disabled={busy} onClick={() => call("DELETE", { kind: "employee", id: u.id }, "Employé retiré.")} className="rounded-full px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50">
                     Retirer

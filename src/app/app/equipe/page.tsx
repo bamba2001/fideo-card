@@ -15,10 +15,17 @@ export default async function EquipePage() {
   const plan = planOf(merchant.plan);
   const isOwner = session.role === "merchant" && session.staffRole === "owner";
 
-  const employees = await all<{ id: number; nom: string; telephone: string; role: string; created_at: string }>(
-    "SELECT id, nom, telephone, role, created_at FROM merchant_users WHERE merchant_id = ? ORDER BY id",
+  const employeeRows = await all<{ id: number; nom: string; telephone: string; role: string; created_at: string; failed_attempts: number; locked: number }>(
+    `SELECT id, nom, telephone, role, created_at, failed_attempts,
+            CASE WHEN locked_until IS NOT NULL AND locked_until > strftime('%Y-%m-%dT%H:%M:%fZ', 'now') THEN 1 ELSE 0 END AS locked
+     FROM merchant_users WHERE merchant_id = ? ORDER BY id`,
     merchant.id,
   );
+  const employees = employeeRows.map((u) => ({
+    id: u.id, nom: u.nom, telephone: u.telephone, role: u.role, created_at: u.created_at,
+    locked: u.locked === 1,
+    failed_attempts: u.failed_attempts ?? 0,
+  }));
   const stores = await all<{ id: number; nom: string; adresse: string; quartier: string; ville: string }>(
     "SELECT id, nom, adresse, quartier, ville FROM stores WHERE merchant_id = ? ORDER BY id",
     merchant.id,

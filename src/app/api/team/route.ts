@@ -12,6 +12,15 @@ export async function POST(req: Request) {
   const body = await readJson(req);
   const kind = str(body.kind, 20);
 
+  if (kind === "unlock") {
+    const id = int(body.id, 0);
+    const target = await get<{ id: number }>("SELECT id FROM merchant_users WHERE id = ? AND merchant_id = ?", id, merchant.id);
+    if (!target) return fail("Employé introuvable.", 404);
+    await run("UPDATE merchant_users SET failed_attempts = 0, locked_until = NULL WHERE id = ?", id);
+    await audit(merchant.id, s.user.nom, "deverrouillage_compte", "merchant_user", { id });
+    return ok({ message: "Compte déverrouillé." });
+  }
+
   if (kind === "employee") {
     if (!plan.employes) return fail("Les comptes employés sont disponibles avec le plan Pro.", 403);
     const nom = str(body.nom, 80);

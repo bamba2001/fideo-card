@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS merchants (
 );
 CREATE TABLE IF NOT EXISTS merchant_users (
   id INTEGER PRIMARY KEY AUTOINCREMENT, merchant_id INTEGER NOT NULL, nom TEXT NOT NULL, telephone TEXT NOT NULL,
-  role TEXT NOT NULL DEFAULT 'owner', pin_hash TEXT, created_at TEXT NOT NULL
+  role TEXT NOT NULL DEFAULT 'owner', pin_hash TEXT, failed_attempts INTEGER NOT NULL DEFAULT 0, locked_until TEXT,
+  created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_mu_tel ON merchant_users(telephone);
 CREATE TABLE IF NOT EXISTS stores (
@@ -79,7 +80,7 @@ CREATE TABLE IF NOT EXISTS subscriptions (
 );
 CREATE TABLE IF NOT EXISTS payments (
   id INTEGER PRIMARY KEY AUTOINCREMENT, merchant_id INTEGER NOT NULL, fournisseur TEXT NOT NULL, reference TEXT NOT NULL,
-  montant_fcfa INTEGER NOT NULL, statut TEXT NOT NULL DEFAULT 'en_attente', created_at TEXT NOT NULL
+  plan TEXT NOT NULL DEFAULT 'starter', montant_fcfa INTEGER NOT NULL, statut TEXT NOT NULL DEFAULT 'en_attente', created_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS audit_logs (
   id INTEGER PRIMARY KEY AUTOINCREMENT, merchant_id INTEGER, acteur TEXT NOT NULL, action TEXT NOT NULL,
@@ -104,6 +105,14 @@ CREATE TABLE IF NOT EXISTS offers (
   id INTEGER PRIMARY KEY AUTOINCREMENT, merchant_id INTEGER NOT NULL, titre TEXT NOT NULL, texte TEXT NOT NULL DEFAULT '',
   actif INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS admin_login_tokens (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, admin_id INTEGER NOT NULL, token_hash TEXT NOT NULL UNIQUE,
+  expires_at TEXT NOT NULL, used INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS login_attempts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, ip TEXT NOT NULL, telephone TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_attempts_ip ON login_attempts(ip, created_at);
 `;
 
 function open(): DatabaseSync {

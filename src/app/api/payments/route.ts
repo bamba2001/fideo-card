@@ -1,6 +1,7 @@
 import { fail, ok, readJson, str } from "@/lib/api";
 import { audit, getMerchantSession } from "@/lib/auth";
 import { get, now, run } from "@/lib/db";
+import { markPaymentPaid } from "@/lib/payments";
 import { PLANS, planKeyOf, type PlanKey } from "@/lib/plans";
 
 export async function POST(req: Request) {
@@ -15,8 +16,8 @@ export async function POST(req: Request) {
   const montant = PLANS[plan].prix;
   const reference = `${fournisseur.toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
   await run(
-    "INSERT INTO payments (merchant_id, fournisseur, reference, montant_fcfa, statut, created_at) VALUES (?, ?, ?, ?, 'en_attente', ?)",
-    s.merchant.id, fournisseur, reference, montant, now(),
+    "INSERT INTO payments (merchant_id, fournisseur, reference, plan, montant_fcfa, statut, created_at) VALUES (?, ?, ?, ?, ?, 'en_attente', ?)",
+    s.merchant.id, fournisseur, reference, plan, montant, now(),
   );
   await audit(s.merchant.id, s.user.nom, "paiement_initie", "payment", { reference, plan, fournisseur, montant });
 
@@ -29,29 +30,28 @@ export async function POST(req: Request) {
   });
 }
 
-/** Confirmation du paiement (simule le retour du fournisseur Wave / Orange Money). */
+/**
+ * En développement uniquement : simule la confirmation du fournisseur.
+ * En production, seul l'admin (ou le webhook signé) peut confirmer un paiement.
+ */
 export async function PATCH(req: Request) {
+  if (process.env.NODE_ENV === "production") {
+    return fail("Le paiement est vérifié par l'équipe Fidéo Card. Votre plan sera activé dès sa validation.", 403);
+  }
   const s = await getMerchantSession();
   if (!s) return fail("Connectez-vous d'abord.", 401);
   if (s.session.role === "merchant" && s.session.staffRole !== "owner") return fail("Seul le propriétaire gère l'abonnement.", 403);
   const body = await readJson(req);
   const reference = str(body.reference, 60);
-  const payment = await get<{ id: number; montant_fcfa: number; statut: string }>(
-    "SELECT * FROM payments WHERE reference = ? AND merchant_id = ?", reference, s.merchant.id,
+  const payment = await get<{ id: number; merchant_id: number; montant_fcfa: number; statut: string; plan: string }>(
+    "SELECT id, merchant_id, montant_fcfa, statut, plan FROM payments WHERE reference = ? AND merchant_id = ?", reference, s.merchant.id,
   );
   if (!payment) return fail("Paiement introuvable.", 404);
   if (payment.statut === "paye") return ok({ message: "Paiement déjà confirmé." });
 
-  const plan = planKeyOf(str(body.plan, 10));
-  const next = new Date(Date.now() + 30 * 86400000).toISOString();
-  await run("UPDATE payments SET statut = 'paye' WHERE id = ?", payment.id);
-  await run("UPDATE merchants SET plan = ? WHERE id = ?", plan, s.merchant.id);
-  await run(
-    `INSERT INTO subscriptions (merchant_id, plan, statut, periode, prochain_paiement, created_at)
-     VALUES (?, ?, 'actif', 'mensuel', ?, ?)
-     ON CONFLICT(merchant_id) DO UPDATE SET plan = excluded.plan, statut = 'actif', prochain_paiement = excluded.prochain_paiement`,
-    s.merchant.id, plan, next, now(),
-  );
+  const plan = planKeyOf(payment.plan);
+  if (plan === "gratuit") return fail("Paiement sans plan payant.", 422);
+  await markPaymentPaid({ id: payment.id, merchant_id: payment.merchant_id }, plan);
   await audit(s.merchant.id, s.user.nom, "abonnement_active", "payment", { reference, plan });
   return ok({ plan, message: `Abonnement ${PLANS[plan as PlanKey].nom} activé.` });
 }

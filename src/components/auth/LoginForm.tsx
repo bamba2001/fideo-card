@@ -19,6 +19,7 @@ export function LoginForm({ initialMode = "owner", locked = false }: { initialMo
   const [devCode, setDevCode] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const showDemo = process.env.NODE_ENV !== "production";
 
   function switchMode(m: Mode) {
     setMode(m);
@@ -167,29 +168,31 @@ export function LoginForm({ initialMode = "owner", locked = false }: { initialMo
         </form>
       )}
 
-      <div className="mt-6 rounded-2xl bg-creme p-4 text-xs leading-relaxed text-anthracite/70">
-        {locked ? (
-          <>
-            <p className="font-semibold text-anthracite">Accès de démonstration</p>
-            <p className="mt-1">
-              Numéro équipe : <strong>+221 77 000 00 01</strong> — le code s’affiche à l’écran en mode démo.
-            </p>
-            <p className="mt-1 text-anthracite/55">
-              Vous cherchez votre espace commerce ?{" "}
-              <Link href="/connexion" className="font-semibold text-vert underline underline-offset-2">
-                Connexion commerçant
-              </Link>
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="font-semibold text-anthracite">Comptes de démonstration</p>
-            <p className="mt-1">Commerçant (Salon Awa Coiffure) : <strong>+221 77 123 45 67</strong> — code à l’écran en mode démo.</p>
-            <p>Employé : <strong>+221 77 123 45 68</strong> — PIN <strong>2345</strong>.</p>
-            <p>Admin Fidéo : <strong>+221 77 000 00 01</strong> — onglet Admin.</p>
-          </>
-        )}
-      </div>
+      {showDemo && (
+        <div className="mt-6 rounded-2xl bg-creme p-4 text-xs leading-relaxed text-anthracite/70">
+          {locked ? (
+            <>
+              <p className="font-semibold text-anthracite">Accès de démonstration</p>
+              <p className="mt-1">
+                Numéro équipe : <strong>+221 77 000 00 01</strong> — le code s’affiche à l’écran en mode démo.
+              </p>
+              <p className="mt-1 text-anthracite/55">
+                Vous cherchez votre espace commerce ?{" "}
+                <Link href="/connexion" className="font-semibold text-vert underline underline-offset-2">
+                  Connexion commerçant
+                </Link>
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="font-semibold text-anthracite">Comptes de démonstration</p>
+              <p className="mt-1">Commerçant (Salon Awa Coiffure) : <strong>+221 77 123 45 67</strong> — code à l’écran en mode démo.</p>
+              <p>Employé : <strong>+221 77 123 45 68</strong> — PIN <strong>2345</strong>.</p>
+              <p>Admin Fidéo : <strong>+221 77 000 00 01</strong> — onglet Admin.</p>
+            </>
+          )}
+        </div>
+      )}
 
       {!locked && (
         <p className="mt-5 text-center text-sm text-anthracite/60">

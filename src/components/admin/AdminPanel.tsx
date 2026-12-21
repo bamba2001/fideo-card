@@ -21,15 +21,20 @@ type MerchantRow = {
 };
 type Preinscription = { id: number; commerce: string; metier: string; telephone: string; ville: string; statut: string; created_at: string };
 type MessageRow = { id: number; telephone: string; contenu: string; statut: string; modele: string; envoye_le: string };
+type PendingPayment = {
+  id: number; reference: string; fournisseur: string; montant_fcfa: number; plan: string; created_at: string;
+  merchant_id: number; merchant_nom: string;
+};
 
 type Props = {
   totals: { merchants: number; clients: number; passages: number; revenus: number };
   merchants: MerchantRow[];
   preinscriptions: Preinscription[];
   messages: MessageRow[];
+  pendingPayments: PendingPayment[];
 };
 
-type Tab = "commerces" | "preinscriptions" | "messages";
+type Tab = "commerces" | "preinscriptions" | "paiements" | "messages";
 type StatutFilter = "tous" | "actif" | "suspendu";
 
 const PLAN_LABELS: Record<string, string> = { gratuit: "Gratuit", starter: "Starter", pro: "Pro" };
@@ -63,7 +68,7 @@ function toneFor(id: number) {
   return AVATAR_TONES[id % AVATAR_TONES.length];
 }
 
-export function AdminPanel({ totals, merchants, preinscriptions, messages }: Props) {
+export function AdminPanel({ totals, merchants, preinscriptions, messages, pendingPayments }: Props) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("commerces");
   const [query, setQuery] = useState("");
@@ -181,6 +186,7 @@ export function AdminPanel({ totals, merchants, preinscriptions, messages }: Pro
   const tabs: { id: Tab; label: string; count: number; badge?: number }[] = [
     { id: "commerces", label: "Commerces", count: merchants.length },
     { id: "preinscriptions", label: "Pré-inscriptions", count: preinscriptions.length, badge: stats.nouveaux },
+    { id: "paiements", label: "Paiements", count: pendingPayments.length, badge: pendingPayments.length },
     { id: "messages", label: "Messages", count: messages.length },
   ];
 
@@ -743,6 +749,66 @@ export function AdminPanel({ totals, merchants, preinscriptions, messages }: Pro
                               {busy ? <span className="spinner h-3 w-3" aria-hidden="true" /> : "▾"}
                             </span>
                           </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          )}
+
+          {tab === "paiements" && (
+            <section
+              role="tabpanel"
+              aria-label="Paiements"
+              className="animate-fade-up overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-black/5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-anthracite/5 px-4 py-4 sm:px-5">
+                <div>
+                  <h2 className="font-bold text-anthracite">Paiements en attente</h2>
+                  <p className="text-xs text-anthracite/55">Vérifiez la réception Wave / Orange Money avant de confirmer.</p>
+                </div>
+                <span className="rounded-full bg-or/25 px-2.5 py-1 text-[11px] font-bold text-anthracite">
+                  {pendingPayments.length} en attente
+                </span>
+              </div>
+
+              {pendingPayments.length === 0 ? (
+                <div className="flex flex-col items-center px-6 py-14 text-center">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-creme text-anthracite/40">
+                    <IconCoins className="h-6 w-6" />
+                  </span>
+                  <p className="mt-3 font-semibold text-anthracite">Aucun paiement en attente</p>
+                  <p className="mt-1 max-w-xs text-sm text-anthracite/55">
+                    Les paiements initiés par les commerces apparaîtront ici.
+                  </p>
+                </div>
+              ) : (
+                <ul className="divide-y divide-anthracite/5">
+                  {pendingPayments.map((p) => {
+                    const busy = busyKey === `pay-${p.id}`;
+                    return (
+                      <li key={p.id} className="flex flex-col gap-3 px-4 py-4 transition hover:bg-creme/40 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-anthracite">{p.merchant_nom}</p>
+                          <p className="truncate text-xs text-anthracite/55">
+                            {p.fournisseur === "wave" ? "Wave" : "Orange Money"} · {p.reference} · {dateFr(p.created_at, true)}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className="text-sm font-bold tabular-nums text-anthracite">
+                            {fcfa(p.montant_fcfa)} · {PLAN_LABELS[p.plan] ?? p.plan}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={busyKey !== null}
+                            onClick={() => action(`pay-${p.id}`, { action: "payment-confirm", id: p.id })}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-vert px-3 py-1.5 text-xs font-bold text-creme transition hover:bg-vert-fonce disabled:opacity-60"
+                          >
+                            {busy && <span className="spinner h-3 w-3" aria-hidden="true" />}
+                            Confirmer
+                          </button>
                         </div>
                       </li>
                     );

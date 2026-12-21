@@ -38,7 +38,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
       }
     }
     const res = await requestOtp(phone, "client");
-    if (!res.ok) return fail(res.error, 429);
+    if (!res.ok) return fail(res.error, res.status ?? 429);
     return ok({ devCode: res.devCode, simulated: !isRealWhatsApp(), existing: Boolean(existing) });
   }
 

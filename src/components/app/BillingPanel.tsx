@@ -12,6 +12,8 @@ type Props = {
   subscription: { plan: string; statut: string; prochain_paiement: string | null } | null;
   payments: Payment[];
   simulated: boolean;
+  /** Vrai en développement local seulement : simule la confirmation du paiement. */
+  autoConfirm: boolean;
 };
 
 const FEATURES: Record<PlanKey, string[]> = {
@@ -20,7 +22,7 @@ const FEATURES: Record<PlanKey, string[]> = {
   pro: ["Tout le plan Starter", "Relances automatiques (inactifs, anniversaires)", "Segments de clients", "Employés avec code PIN", "Multi-boutiques", "Assistant vocal et conseiller IA (bientôt)"],
 };
 
-export function BillingPanel({ plan, subscription, payments, simulated }: Props) {
+export function BillingPanel({ plan, subscription, payments, simulated, autoConfirm }: Props) {
   const router = useRouter();
   const [selected, setSelected] = useState<PlanKey | null>(null);
   const [fournisseur, setFournisseur] = useState<"wave" | "orange">("wave");
@@ -58,7 +60,7 @@ export function BillingPanel({ plan, subscription, payments, simulated }: Props)
       const res = await fetch("/api/payments", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reference: pending.reference, plan: pending.plan }),
+        body: JSON.stringify({ reference: pending.reference }),
       });
       const json = await res.json();
       if (!json.ok) { setError(json.error ?? "Paiement non confirmé."); return; }
@@ -71,6 +73,13 @@ export function BillingPanel({ plan, subscription, payments, simulated }: Props)
     } finally {
       setBusy(false);
     }
+  }
+
+  function declarePaid() {
+    setMessage("Merci ! Votre paiement est en attente de vérification. Votre plan sera activé dès sa validation par l'équipe Fidéo Card.");
+    setPending(null);
+    setSelected(null);
+    router.refresh();
   }
 
   return (
@@ -86,9 +95,14 @@ export function BillingPanel({ plan, subscription, payments, simulated }: Props)
         <span className="rounded-full bg-or px-4 py-1.5 text-xs font-bold text-anthracite">Paiement par Wave ou Orange Money</span>
       </section>
 
-      {simulated && (
+      {simulated && autoConfirm && (
         <p className="rounded-2xl bg-or/15 px-4 py-3 text-sm text-anthracite ring-1 ring-or/40">
           <strong>Mode démo :</strong> les paiements Wave et Orange Money sont simulés. Pour encaisser réellement, branchez l&apos;API marchand (webhook <code>/api/payments/webhook</code> déjà prêt).
+        </p>
+      )}
+      {!autoConfirm && (
+        <p className="rounded-2xl bg-vert/5 px-4 py-3 text-sm text-anthracite/75 ring-1 ring-vert/15">
+          Après votre paiement Wave ou Orange Money, l&apos;équipe Fidéo Card vérifie la référence et active votre plan.
         </p>
       )}
 
@@ -143,9 +157,15 @@ export function BillingPanel({ plan, subscription, payments, simulated }: Props)
             Référence : <strong className="tracking-wide">{pending.reference}</strong>
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" onClick={confirm} disabled={busy} className="min-h-[46px] rounded-full bg-vert px-5 py-2.5 text-sm font-bold text-creme hover:bg-vert-fonce disabled:opacity-60">
-              {busy ? "Vérification…" : "J'ai payé — confirmer"}
-            </button>
+            {autoConfirm ? (
+              <button type="button" onClick={confirm} disabled={busy} className="min-h-[46px] rounded-full bg-vert px-5 py-2.5 text-sm font-bold text-creme hover:bg-vert-fonce disabled:opacity-60">
+                {busy ? "Vérification…" : "J'ai payé — confirmer"}
+              </button>
+            ) : (
+              <button type="button" onClick={declarePaid} className="min-h-[46px] rounded-full bg-vert px-5 py-2.5 text-sm font-bold text-creme hover:bg-vert-fonce">
+                J&apos;ai payé
+              </button>
+            )}
             <button type="button" onClick={() => setPending(null)} className="min-h-[46px] rounded-full border border-anthracite/15 px-5 py-2.5 text-sm font-semibold text-anthracite/65">
               Annuler
             </button>

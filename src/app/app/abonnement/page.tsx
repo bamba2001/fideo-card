@@ -32,6 +32,7 @@ export default async function AbonnementPage() {
         subscription={subscription}
         payments={payments}
         simulated={!process.env.WAVE_MERCHANT_API_KEY && !process.env.ORANGE_MONEY_API_KEY}
+        autoConfirm={process.env.NODE_ENV !== "production"}
       />
     </div>
   );
