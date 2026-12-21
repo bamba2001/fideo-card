@@ -13,6 +13,7 @@ export const metadata = { title: "Ma carte – Fidéo Card" };
 export default async function CartePage() {
   const s = await getMerchantSession();
   if (!s) redirect("/connexion");
+  if (s.merchant.statut !== "actif") return null;
   const { merchant } = s;
   const bundle = await getProgramBundle(merchant.id);
   if (!bundle.program) return <p className="text-anthracite/60">Aucune carte. Contactez le support.</p>;

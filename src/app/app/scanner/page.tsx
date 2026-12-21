@@ -11,6 +11,7 @@ export const metadata = { title: "Scanner – Fidéo Card" };
 export default async function ScannerPage() {
   const s = await getMerchantSession();
   if (!s) redirect("/connexion");
+  if (s.merchant.statut !== "actif") return null;
   const bundle = await getProgramBundle(s.merchant.id);
   if (!bundle.program) {
     return <p className="text-anthracite/60">Aucune carte active. Créez votre carte dans l&apos;onglet « Ma carte ».</p>;

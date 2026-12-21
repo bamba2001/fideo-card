@@ -1,11 +1,11 @@
 import { fail, ok, readJson, str } from "@/lib/api";
-import { audit, getMerchantSession } from "@/lib/auth";
+import { audit, getActiveMerchantSession } from "@/lib/auth";
 import { now, run } from "@/lib/db";
 import { SEGMENTS, type SegmentKey } from "@/lib/templates";
 
 export async function POST(req: Request) {
-  const s = await getMerchantSession();
-  if (!s) return fail("Connectez-vous d'abord.", 401);
+  const s = await getActiveMerchantSession();
+  if (!s.ok) return fail(s.error, s.status);
   if (s.session.role === "merchant" && s.session.staffRole !== "owner") return fail("Seul le propriétaire peut envoyer des messages.", 403);
   const body = await readJson(req);
   const nom = str(body.nom, 80) || "Campagne";

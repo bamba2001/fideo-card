@@ -1,11 +1,11 @@
 import { readJson, str } from "@/lib/api";
-import { audit, getMerchantSession } from "@/lib/auth";
+import { audit, getActiveMerchantSession } from "@/lib/auth";
 import { get, run, tx } from "@/lib/db";
 import { fail, ok } from "@/lib/api";
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const s = await getMerchantSession();
-  if (!s) return fail("Connectez-vous d'abord.", 401);
+  const s = await getActiveMerchantSession();
+  if (!s.ok) return fail(s.error, s.status);
   const { id } = await ctx.params;
   const visitId = Number(id);
   const visit = await get<{ id: number; membership_id: number; valeur: number; montant: number; statut: string; created_at: string }>(

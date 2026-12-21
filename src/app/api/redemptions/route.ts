@@ -1,12 +1,12 @@
 import { fail, int, ok, readJson } from "@/lib/api";
-import { audit, getMerchantSession, type Customer, type MembershipRow, type Program, type RewardRow } from "@/lib/auth";
+import { audit, getActiveMerchantSession, type Customer, type MembershipRow, type Program, type RewardRow } from "@/lib/auth";
 import { all, get, now, run, tx } from "@/lib/db";
 import { rewardReady } from "@/lib/loyalty";
 import { msgRecompenseUtilisee, sendMessage } from "@/lib/messaging";
 
 export async function POST(req: Request) {
-  const s = await getMerchantSession();
-  if (!s) return fail("Connectez-vous d'abord.", 401);
+  const s = await getActiveMerchantSession();
+  if (!s.ok) return fail(s.error, s.status);
   const { merchant, user } = s;
   const body = await readJson(req);
 

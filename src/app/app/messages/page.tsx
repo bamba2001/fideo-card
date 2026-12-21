@@ -14,6 +14,7 @@ export const metadata = { title: "Messages – Fidéo Card" };
 export default async function MessagesPage() {
   const s = await getMerchantSession();
   if (!s) redirect("/connexion");
+  if (s.merchant.statut !== "actif") return null;
   const { merchant, session } = s;
   const plan = planOf(merchant.plan);
   const isOwner = session.role === "merchant" && session.staffRole === "owner";

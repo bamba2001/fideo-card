@@ -1,10 +1,10 @@
 import { fail, int, ok, readJson, str } from "@/lib/api";
-import { audit, getMerchantSession } from "@/lib/auth";
+import { audit, getActiveMerchantSession } from "@/lib/auth";
 import { now, run } from "@/lib/db";
 
 export async function POST(req: Request) {
-  const s = await getMerchantSession();
-  if (!s) return fail("Connectez-vous d'abord.", 401);
+  const s = await getActiveMerchantSession();
+  if (!s.ok) return fail(s.error, s.status);
   if (s.session.role === "merchant" && s.session.staffRole !== "owner") return fail("Seul le propriétaire peut gérer les offres.", 403);
   const body = await readJson(req);
   const titre = str(body.titre, 80);
@@ -16,8 +16,8 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const s = await getMerchantSession();
-  if (!s) return fail("Connectez-vous d'abord.", 401);
+  const s = await getActiveMerchantSession();
+  if (!s.ok) return fail(s.error, s.status);
   if (s.session.role === "merchant" && s.session.staffRole !== "owner") return fail("Seul le propriétaire peut gérer les offres.", 403);
   const body = await readJson(req);
   const id = int(body.id, 0);

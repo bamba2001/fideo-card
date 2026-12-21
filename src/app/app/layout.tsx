@@ -28,9 +28,25 @@ const PLAN_BADGE: Record<string, string> = {
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const s = await getMerchantSession();
   if (!s) redirect("/connexion");
+  if (s.merchant.statut !== "actif") {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-creme px-4 text-center">
+        <Logo />
+        <span className="mt-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-2xl ring-1 ring-red-200" aria-hidden="true">
+          ⛔
+        </span>
+        <h1 className="mt-4 text-2xl font-bold text-anthracite">Commerce suspendu</h1>
+        <p className="mt-2 max-w-md text-sm leading-relaxed text-anthracite/65">
+          Le commerce « {s.merchant.nom} » est suspendu. Toutes les actions sont bloquées. Contactez Fidéo Card pour le réactiver.
+        </p>
+        <div className="mt-6">
+          <LogoutButton />
+        </div>
+      </div>
+    );
+  }
   const plan = planOf(s.merchant.plan);
   const planKey = planKeyOf(s.merchant.plan);
-  const suspended = s.merchant.statut !== "actif";
 
   return (
     <div className="min-h-screen bg-creme">
@@ -64,11 +80,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <AppNav />
         </div>
       </header>
-      {suspended && (
-        <div className="bg-red-600 px-4 py-2.5 text-center text-sm font-semibold text-white">
-          Ce commerce est suspendu. Contactez Fidéo Card pour le réactiver.
-        </div>
-      )}
       <main className="mx-auto max-w-6xl px-4 py-6 sm:py-8">{children}</main>
       <footer className="no-print mx-auto flex max-w-6xl flex-col gap-2 px-4 pb-8 pt-2 text-xs text-anthracite/50 sm:flex-row sm:items-center sm:justify-between">
         <p>

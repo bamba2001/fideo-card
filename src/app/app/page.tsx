@@ -15,6 +15,7 @@ export const metadata = { title: "Tableau de bord – Fidéo Card" };
 export default async function DashboardPage() {
   const s = await getMerchantSession();
   if (!s) redirect("/connexion");
+  if (s.merchant.statut !== "actif") return null;
   const { merchant, user } = s;
   const stats = await merchantStats(merchant.id);
   const plan = planOf(merchant.plan);

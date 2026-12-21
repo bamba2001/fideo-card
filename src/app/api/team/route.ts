@@ -1,11 +1,11 @@
 import { fail, int, ok, readJson, str } from "@/lib/api";
-import { audit, getMerchantSession, hashPin, normalizePhone } from "@/lib/auth";
+import { audit, getActiveMerchantSession, hashPin, normalizePhone } from "@/lib/auth";
 import { get, now, run } from "@/lib/db";
 import { planOf } from "@/lib/plans";
 
 export async function POST(req: Request) {
-  const s = await getMerchantSession();
-  if (!s) return fail("Connectez-vous d'abord.", 401);
+  const s = await getActiveMerchantSession();
+  if (!s.ok) return fail(s.error, s.status);
   if (s.session.role === "merchant" && s.session.staffRole !== "owner") return fail("Seul le propriétaire gère l'équipe.", 403);
   const { merchant } = s;
   const plan = planOf(merchant.plan);
@@ -57,8 +57,8 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const s = await getMerchantSession();
-  if (!s) return fail("Connectez-vous d'abord.", 401);
+  const s = await getActiveMerchantSession();
+  if (!s.ok) return fail(s.error, s.status);
   if (s.session.role === "merchant" && s.session.staffRole !== "owner") return fail("Seul le propriétaire gère l'équipe.", 403);
   const body = await readJson(req);
   const kind = str(body.kind, 20);

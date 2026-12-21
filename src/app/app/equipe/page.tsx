@@ -11,6 +11,7 @@ export const metadata = { title: "Équipe – Fidéo Card" };
 export default async function EquipePage() {
   const s = await getMerchantSession();
   if (!s) redirect("/connexion");
+  if (s.merchant.statut !== "actif") return null;
   const { merchant, session, user } = s;
   const plan = planOf(merchant.plan);
   const isOwner = session.role === "merchant" && session.staffRole === "owner";

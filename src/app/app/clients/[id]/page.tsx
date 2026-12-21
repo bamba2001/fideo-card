@@ -12,6 +12,7 @@ export const metadata = { title: "Fiche client – Fidéo Card" };
 export default async function ClientDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const s = await getMerchantSession();
   if (!s) redirect("/connexion");
+  if (s.merchant.statut !== "actif") return null;
   const { id } = await params;
   const detail = await clientDetail(s.merchant.id, Number(id));
   if (!detail) notFound();

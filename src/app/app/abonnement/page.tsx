@@ -11,6 +11,7 @@ export const metadata = { title: "Abonnement – Fidéo Card" };
 export default async function AbonnementPage() {
   const s = await getMerchantSession();
   if (!s) redirect("/connexion");
+  if (s.merchant.statut !== "actif") return null;
   const { merchant } = s;
 
   const subscription = (await get<{ plan: string; statut: string; prochain_paiement: string | null }>(

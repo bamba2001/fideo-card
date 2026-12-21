@@ -1,12 +1,12 @@
 import { fail, int, ok, readJson, str } from "@/lib/api";
-import { audit, getMerchantSession, type Program } from "@/lib/auth";
+import { audit, getActiveMerchantSession, type Program } from "@/lib/auth";
 import { get, run, tx } from "@/lib/db";
 
 type RewardInput = { seuil?: unknown; libelle?: unknown; type?: unknown; expiration_jours?: unknown };
 
 export async function PATCH(req: Request) {
-  const s = await getMerchantSession();
-  if (!s) return fail("Connectez-vous d'abord.", 401);
+  const s = await getActiveMerchantSession();
+  if (!s.ok) return fail(s.error, s.status);
   if (s.session.role === "merchant" && s.session.staffRole !== "owner") {
     return fail("Seul le propriétaire peut modifier la carte.", 403);
   }

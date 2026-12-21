@@ -9,6 +9,8 @@ export type MsgInput = {
   customerId?: number | null;
   modele?: string;
   canal?: Canal;
+  /** Variables du modèle WhatsApp ({{1}}, {{2}}...). Par défaut : le corps du message. */
+  templateParams?: string[];
 };
 
 /** Vrai si les identifiants WhatsApp Business Cloud API sont configurés. */
@@ -16,11 +18,37 @@ export function isRealWhatsApp(): boolean {
   return Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID);
 }
 
+/** Construit le corps envoyé à l'API Meta : modèle approuvé si configuré, sinon texte libre. */
+export function buildWhatsAppPayload(input: MsgInput): Record<string, unknown> {
+  const to = input.to.replace("+", "");
+  const lang = process.env.WHATSAPP_TEMPLATE_LANG || "fr";
+  const templateName =
+    input.modele === "otp" ? process.env.WHATSAPP_OTP_TEMPLATE : process.env.WHATSAPP_NOTIF_TEMPLATE;
+  if (templateName) {
+    const params = (input.templateParams ?? (input.modele === "otp" ? [] : [input.body])).map((text) => ({
+      type: "text",
+      text: String(text),
+    }));
+    return {
+      messaging_product: "whatsapp",
+      to,
+      type: "template",
+      template: {
+        name: templateName,
+        language: { code: lang },
+        components: params.length > 0 ? [{ type: "body", parameters: params }] : undefined,
+      },
+    };
+  }
+  return { messaging_product: "whatsapp", to, type: "text", text: { body: input.body } };
+}
+
 /**
  * Fournisseur de messages.
  * - Sans identifiants WhatsApp : le message est enregistré avec le statut « simule ».
  * - Avec WHATSAPP_TOKEN + WHATSAPP_PHONE_NUMBER_ID : envoi réel via l'API Meta.
- *   (Les numéros doivent être approuvés par Meta pour recevoir des messages hors fenêtre 24 h.)
+ * - Si WHATSAPP_OTP_TEMPLATE / WHATSAPP_NOTIF_TEMPLATE sont définis, envoi par modèle approuvé
+ *   (obligatoire pour contacter un client hors de la fenêtre de 24 h).
  */
 export async function sendMessage(input: MsgInput): Promise<{ id: number; statut: "envoye" | "simule" | "echec" }> {
   const canal = input.canal ?? "whatsapp";
@@ -37,16 +65,17 @@ export async function sendMessage(input: MsgInput): Promise<{ id: number; statut
             Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({
-            messaging_product: "whatsapp",
-            to: input.to.replace("+", ""),
-            type: "text",
-            text: { body: input.body },
-          }),
+          body: JSON.stringify(buildWhatsAppPayload(input)),
         },
       );
-      statut = res.ok ? "envoye" : "echec";
-      cout = res.ok ? 5 : 0;
+      if (res.ok) {
+        statut = "envoye";
+        cout = 5;
+      } else {
+        const detail = await res.text().catch(() => "");
+        console.error("[whatsapp] envoi échoué", res.status, detail.slice(0, 300));
+        statut = "echec";
+      }
     } catch {
       statut = "echec";
     }

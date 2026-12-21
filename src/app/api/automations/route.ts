@@ -1,5 +1,5 @@
 import { fail, ok } from "@/lib/api";
-import { audit, getMerchantSession } from "@/lib/auth";
+import { audit, getActiveMerchantSession } from "@/lib/auth";
 import { get } from "@/lib/db";
 import { rewardReady } from "@/lib/loyalty";
 import { isRealWhatsApp, msgAnniversaire, msgInactif, msgRecompensePrete, sendMessage } from "@/lib/messaging";
@@ -7,8 +7,8 @@ import { planOf } from "@/lib/plans";
 import { getProgramBundle, membersOfSegment } from "@/lib/queries";
 
 export async function POST() {
-  const s = await getMerchantSession();
-  if (!s) return fail("Connectez-vous d'abord.", 401);
+  const s = await getActiveMerchantSession();
+  if (!s.ok) return fail(s.error, s.status);
   if (s.session.role === "merchant" && s.session.staffRole !== "owner") return fail("Seul le propriétaire peut lancer les relances.", 403);
   const { merchant } = s;
   const plan = planOf(merchant.plan);

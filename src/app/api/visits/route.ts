@@ -1,13 +1,13 @@
 import { fail, int, ok, readJson, str } from "@/lib/api";
-import { audit, getMerchantSession, normalizePhone, type Customer, type MembershipRow, type Program, type RewardRow, type VisitRow } from "@/lib/auth";
+import { audit, getActiveMerchantSession, normalizePhone, type Customer, type MembershipRow, type Program, type RewardRow, type VisitRow } from "@/lib/auth";
 import { all, get, now, run, tx } from "@/lib/db";
 import { computeGain, finalThreshold, remaining, resolveParams, rewardReady, tierFor } from "@/lib/loyalty";
 import { msgPassage, msgRecompensePrete, sendMessage } from "@/lib/messaging";
 import { verifyQrToken } from "@/lib/qr";
 
 export async function POST(req: Request) {
-  const s = await getMerchantSession();
-  if (!s) return fail("Connectez-vous d'abord.", 401);
+  const s = await getActiveMerchantSession();
+  if (!s.ok) return fail(s.error, s.status);
   const { merchant, user } = s;
   if (merchant.statut !== "actif") return fail("Ce commerce est suspendu.", 403);
 

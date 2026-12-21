@@ -1,12 +1,12 @@
 import { fail, ok, readJson, str } from "@/lib/api";
-import { audit, getMerchantSession } from "@/lib/auth";
+import { audit, getActiveMerchantSession } from "@/lib/auth";
 import { get, now, run } from "@/lib/db";
 import { markPaymentPaid } from "@/lib/payments";
 import { PLANS, planKeyOf, type PlanKey } from "@/lib/plans";
 
 export async function POST(req: Request) {
-  const s = await getMerchantSession();
-  if (!s) return fail("Connectez-vous d'abord.", 401);
+  const s = await getActiveMerchantSession();
+  if (!s.ok) return fail(s.error, s.status);
   if (s.session.role === "merchant" && s.session.staffRole !== "owner") return fail("Seul le propriétaire gère l'abonnement.", 403);
   const body = await readJson(req);
   const plan = planKeyOf(str(body.plan, 10));
@@ -38,8 +38,8 @@ export async function PATCH(req: Request) {
   if (process.env.NODE_ENV === "production") {
     return fail("Le paiement est vérifié par l'équipe Fidéo Card. Votre plan sera activé dès sa validation.", 403);
   }
-  const s = await getMerchantSession();
-  if (!s) return fail("Connectez-vous d'abord.", 401);
+  const s = await getActiveMerchantSession();
+  if (!s.ok) return fail(s.error, s.status);
   if (s.session.role === "merchant" && s.session.staffRole !== "owner") return fail("Seul le propriétaire gère l'abonnement.", 403);
   const body = await readJson(req);
   const reference = str(body.reference, 60);

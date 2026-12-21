@@ -12,6 +12,7 @@ export const metadata = { title: "Kit & QR – Fidéo Card" };
 export default async function KitPage() {
   const s = await getMerchantSession();
   if (!s) redirect("/connexion");
+  if (s.merchant.statut !== "actif") return null;
   const { merchant } = s;
   const bundle = await getProgramBundle(merchant.id);
   const finalReward = bundle.rewards.find((r) => r.type === "final");

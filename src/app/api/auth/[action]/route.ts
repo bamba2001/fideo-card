@@ -53,6 +53,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
     if (!user) return fail("Aucun compte trouvé avec ce numéro.", 404);
     const merchant = await get<Merchant>("SELECT * FROM merchants WHERE id = ?", user.merchant_id);
     if (!merchant) return fail("Commerce introuvable.", 404);
+    if (merchant.statut !== "actif") return fail("Ce commerce est suspendu. Contactez Fidéo Card.", 403);
     await setSessionCookie({
       role: "merchant", uid: user.id, merchantId: merchant.id, staffRole: user.role, nom: user.nom,
     });

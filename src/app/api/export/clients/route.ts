@@ -1,5 +1,5 @@
 import { fail } from "@/lib/api";
-import { audit, getMerchantSession } from "@/lib/auth";
+import { audit, getActiveMerchantSession } from "@/lib/auth";
 import { planOf } from "@/lib/plans";
 import { listMemberships } from "@/lib/queries";
 
@@ -9,8 +9,8 @@ function csvCell(v: string | number | null): string {
 }
 
 export async function GET() {
-  const s = await getMerchantSession();
-  if (!s) return fail("Connectez-vous d'abord.", 401);
+  const s = await getActiveMerchantSession();
+  if (!s.ok) return fail(s.error, s.status);
   if (s.session.role === "merchant" && s.session.staffRole !== "owner") {
     return fail("Seul le propriétaire peut exporter les clients.", 403);
   }

@@ -1,8 +1,14 @@
-import { createHmac, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHmac, randomInt } from "node:crypto";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { all, get, now, run } from "./db";
 import { isRealWhatsApp, sendMessage } from "./messaging";
+import { normalizePhone } from "./security";
+
+export {
+  clientIp, formatPhone, hashPin, normalizePhone, verifyPin,
+  PIN_IP_MAX_FAILURES, PIN_IP_WINDOW_MINUTES, PIN_LOCK_MINUTES, PIN_MAX_ATTEMPTS,
+} from "./security";
 
 export const SESSION_COOKIE = "fideo_session";
 const SECRET = process.env.SESSION_SECRET ?? "fideo-card-dev-secret-change-me";
@@ -17,67 +23,6 @@ export type SessionInput =
   | { role: "merchant"; uid: number; merchantId: number; staffRole: "owner" | "staff"; nom: string }
   | { role: "client"; uid: number }
   | { role: "admin"; uid: number; nom?: string };
-
-/* ---------------- Téléphone ---------------- */
-
-/** Normalise un numéro sénégalais au format E.164 (+221...). Renvoie null si invalide. */
-export function normalizePhone(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  let digits = raw.replace(/[^\d+]/g, "");
-  if (digits.startsWith("00")) digits = "+" + digits.slice(2);
-  if (!digits.startsWith("+")) {
-    const d = digits.replace(/\D/g, "");
-    if (d.startsWith("221")) digits = "+" + d;
-    else if (d.length === 9) digits = "+221" + d;
-    else digits = "+" + d;
-  }
-  if (!/^\+221(70|75|76|77|78)\d{7}$/.test(digits)) return null;
-  return digits;
-}
-
-export function formatPhone(phone: string): string {
-  const m = /^\+221(\d{2})(\d{3})(\d{2})(\d{2})$/.exec(phone);
-  return m ? `+221 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : phone;
-}
-
-/* ---------------- PIN ---------------- */
-
-/** Sel aléatoire par utilisateur : format `s1$sel$hash`. */
-export function hashPin(pin: string): string {
-  const salt = randomBytes(16).toString("hex");
-  const hash = scryptSync(pin, salt, 32).toString("hex");
-  return `s1$${salt}$${hash}`;
-}
-
-/** Accepte le nouveau format (sel par utilisateur) et l'ancien (sel fixe). */
-export function verifyPin(pin: string, stored: string | null): boolean {
-  if (!stored) return false;
-  let salt = "fideo-pin-salt";
-  let hex = stored;
-  if (stored.startsWith("s1$")) {
-    const parts = stored.split("$");
-    if (parts.length !== 3) return false;
-    salt = parts[1];
-    hex = parts[2];
-  }
-  const a = scryptSync(pin, salt, 32);
-  const b = Buffer.from(hex, "hex");
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
-/* ---------------- Limites PIN ---------------- */
-
-export const PIN_MAX_ATTEMPTS = 5;
-export const PIN_LOCK_MINUTES = 15;
-export const PIN_IP_MAX_FAILURES = 15;
-export const PIN_IP_WINDOW_MINUTES = 10;
-
-/** IP du client derrière le proxy Vercel. */
-export function clientIp(req: Request): string {
-  const xff = req.headers.get("x-forwarded-for");
-  if (xff) return xff.split(",")[0].trim();
-  return req.headers.get("x-real-ip")?.trim() || "unknown";
-}
 
 /* ---------------- Sessions ---------------- */
 
@@ -137,6 +82,23 @@ export async function getMerchantSession() {
   return { session: s, merchant, user };
 }
 
+export type ActiveMerchantResult =
+  | { ok: true; session: Session; merchant: Merchant; user: MerchantUser }
+  | { ok: false; error: string; status: number };
+
+/**
+ * Session commerçant utilisable : renvoie 401 sans session, 403 si le commerce est suspendu.
+ * À utiliser dans toutes les routes API de l'espace commerçant.
+ */
+export async function getActiveMerchantSession(): Promise<ActiveMerchantResult> {
+  const s = await getMerchantSession();
+  if (!s) return { ok: false, error: "Connectez-vous d'abord.", status: 401 };
+  if (s.merchant.statut !== "actif") {
+    return { ok: false, error: "Ce commerce est suspendu. Contactez Fidéo Card.", status: 403 };
+  }
+  return { ok: true, session: s.session, merchant: s.merchant, user: s.user };
+}
+
 /* ---------------- OTP ---------------- */
 
 export type OtpPurpose = "connexion" | "inscription" | "client" | "admin";
@@ -174,6 +136,7 @@ export async function requestOtp(rawPhone: string, but: OtpPurpose): Promise<Otp
     body: `Fidéo Card : votre code de vérification est ${code}. Il est valable 5 minutes. Ne le partagez pas.`,
     modele: "otp",
     canal: "whatsapp",
+    templateParams: [code],
   });
   // Le code à l'écran n'existe qu'en développement local.
   return { ok: true, devCode: process.env.NODE_ENV !== "production" ? code : undefined };

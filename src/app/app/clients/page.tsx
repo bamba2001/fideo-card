@@ -18,6 +18,7 @@ export default async function ClientsPage({
 }) {
   const s = await getMerchantSession();
   if (!s) redirect("/connexion");
+  if (s.merchant.statut !== "actif") return null;
   const { merchant, session } = s;
   const sp = await searchParams;
   const q = (sp.q ?? "").trim().toLowerCase();
