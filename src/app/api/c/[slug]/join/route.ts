@@ -14,9 +14,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   const { slug } = await ctx.params;
   const body = await readJson(req);
   const step = str(body.step, 10) || "request";
-  const merchant = get<Merchant>("SELECT * FROM merchants WHERE slug = ?", slug);
+  const merchant = await get<Merchant>("SELECT * FROM merchants WHERE slug = ?", slug);
   if (!merchant || merchant.statut !== "actif") return fail("Ce commerce n'est pas disponible.", 404);
-  const program = activeProgram(merchant.id);
+  const program = await activeProgram(merchant.id);
   if (!program || !program.actif) return fail("La carte de fidélité n'est pas encore active chez ce commerce.", 404);
 
   const phone = normalizePhone(body.telephone);
@@ -26,13 +26,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
 
   if (step === "request") {
     if (prenom.length < 2) return fail("Indiquez votre prénom.");
-    const existing = get<{ id: number }>(
+    const existing = await get<{ id: number }>(
       `SELECT m.id FROM memberships m JOIN customers c ON c.id = m.customer_id
        WHERE m.program_id = ? AND c.telephone = ?`, program.id, phone,
     );
     if (!existing) {
       const plan = planOf(merchant.plan);
-      const count = get<{ c: number }>("SELECT COUNT(*) AS c FROM memberships WHERE merchant_id = ?", merchant.id)?.c ?? 0;
+      const count = (await get<{ c: number }>("SELECT COUNT(*) AS c FROM memberships WHERE merchant_id = ?", merchant.id))?.c ?? 0;
       if (count >= plan.limiteClients) {
         return fail("Ce commerce a atteint sa limite de clients. Le commerçant doit passer au plan Starter.", 403);
       }
@@ -43,44 +43,44 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   }
 
   if (step === "verify") {
-    const res = verifyOtp(str(body.telephone), "client", str(body.code, 10));
+    const res = await verifyOtp(str(body.telephone), "client", str(body.code, 10));
     if (!res.ok) return fail(res.error, 401);
 
-    let customer = get<Customer>("SELECT * FROM customers WHERE telephone = ?", phone);
+    let customer = await get<Customer>("SELECT * FROM customers WHERE telephone = ?", phone);
     let customerId: number;
     if (customer) {
       customerId = customer.id;
-      if (prenom.length >= 2) run("UPDATE customers SET prenom = ? WHERE id = ?", prenom, customerId);
+      if (prenom.length >= 2) await run("UPDATE customers SET prenom = ? WHERE id = ?", prenom, customerId);
     } else {
-      customerId = run(
+      customerId = (await run(
         "INSERT INTO customers (telephone, prenom, date_naissance, langue, consentement, created_at) VALUES (?, ?, NULL, 'fr', ?, ?)",
         phone, prenom || "Client", consent ? 1 : 0, now(),
-      ).lastInsertRowid;
-      customer = get<Customer>("SELECT * FROM customers WHERE id = ?", customerId)!;
+      )).lastInsertRowid;
+      customer = (await get<Customer>("SELECT * FROM customers WHERE id = ?", customerId))!;
     }
 
-    let membership = get<MembershipRow>("SELECT * FROM memberships WHERE program_id = ? AND customer_id = ?", program.id, customerId);
+    let membership = await get<MembershipRow>("SELECT * FROM memberships WHERE program_id = ? AND customer_id = ?", program.id, customerId);
     if (!membership) {
       const codeParrain = str(body.code_parrain, 20).toUpperCase();
       const parrain = codeParrain
-        ? get<MembershipRow>("SELECT * FROM memberships WHERE code_parrainage = ? AND merchant_id = ? AND program_id = ?", codeParrain, merchant.id, program.id)
+        ? await get<MembershipRow>("SELECT * FROM memberships WHERE code_parrainage = ? AND merchant_id = ? AND program_id = ?", codeParrain, merchant.id, program.id)
         : undefined;
       const code = "F" + randomBytes(4).toString("hex").toUpperCase();
-      const newId = run(
+      const newId = (await run(
         `INSERT INTO memberships (customer_id, program_id, merchant_id, solde, niveau, consentement, code_parrainage, parrain_id, created_at)
          VALUES (?, ?, ?, 0, 'Bronze', ?, ?, ?, ?)`,
         customerId, program.id, merchant.id, consent ? 1 : 0, code, parrain?.id ?? null, now(),
-      ).lastInsertRowid;
-      membership = get<MembershipRow>("SELECT * FROM memberships WHERE id = ?", newId)!;
+      )).lastInsertRowid;
+      membership = (await get<MembershipRow>("SELECT * FROM memberships WHERE id = ?", newId))!;
 
-      const bundle = getProgramBundle(merchant.id);
+      const bundle = await getProgramBundle(merchant.id);
       const params = resolveParams(JSON.parse(program.params_json || "{}"));
       const bonus = program.type === "stamps" ? params.tamponsParPassage : 50;
-      run(
+      await run(
         "INSERT INTO visits (membership_id, store_id, staff_id, montant, valeur, statut, note, created_at) VALUES (?, NULL, NULL, 0, ?, 'valid', 'Bienvenue', ?)",
         membership.id, bonus, now(),
       );
-      run("UPDATE memberships SET solde = ? WHERE id = ?", bonus, membership.id);
+      await run("UPDATE memberships SET solde = ? WHERE id = ?", bonus, membership.id);
       membership = { ...membership, solde: bonus };
 
       await sendMessage({
@@ -88,22 +88,22 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
       });
 
       if (parrain) {
-        run(
+        await run(
           "INSERT INTO referrals (merchant_id, parrain_membership_id, filleul_membership_id, statut, created_at) VALUES (?, ?, ?, 'recompense', ?)",
           merchant.id, parrain.id, membership.id, now(),
         );
-        const parrainCustomer = get<Customer>("SELECT * FROM customers WHERE id = ?", parrain.customer_id)!;
+        const parrainCustomer = (await get<Customer>("SELECT * FROM customers WHERE id = ?", parrain.customer_id))!;
         const seuil = finalThreshold(bundle.rewards) || 10;
         const bonusParrain = program.type === "stamps" ? 1 : 50;
         const nextSolde = Math.min(seuil, parrain.solde + bonusParrain);
-        run("UPDATE memberships SET solde = ? WHERE id = ?", nextSolde, parrain.id);
+        await run("UPDATE memberships SET solde = ? WHERE id = ?", nextSolde, parrain.id);
         await sendMessage({
           to: parrainCustomer.telephone,
           body: `Merci ${parrainCustomer.prenom} ! Votre ami(e) ${customer.prenom} vient de s'inscrire chez ${merchant.nom} : vous gagnez ${program.type === "stamps" ? "1 tampon bonus" : "50 points bonus"}.`,
           merchantId: merchant.id, customerId: parrainCustomer.id, modele: "parrainage",
         });
       }
-      audit(merchant.id, `client:${customer.prenom}`, "inscription_client", "membership", { membershipId: membership.id, parrain: parrain?.id ?? null });
+      await audit(merchant.id, `client:${customer.prenom}`, "inscription_client", "membership", { membershipId: membership.id, parrain: parrain?.id ?? null });
     }
 
     await setSessionCookie({ role: "client", uid: customerId });
@@ -115,7 +115,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
 
 export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }> }) {
   const { slug } = await ctx.params;
-  const merchant = get<Merchant>("SELECT * FROM merchants WHERE slug = ?", slug);
+  const merchant = await get<Merchant>("SELECT * FROM merchants WHERE slug = ?", slug);
   if (!merchant) return fail("Commerce introuvable.", 404);
   const s = await getSession();
   return ok({ merchant: merchant.nom, connected: Boolean(s && s.role === "client") });

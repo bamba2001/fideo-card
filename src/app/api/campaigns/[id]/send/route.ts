@@ -17,7 +17,7 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
   }
 
   const { id } = await ctx.params;
-  const campaign = get<{ id: number; nom: string; segment: string; canal: string; message: string; statut: string }>(
+  const campaign = await get<{ id: number; nom: string; segment: string; canal: string; message: string; statut: string }>(
     "SELECT * FROM campaigns WHERE id = ? AND merchant_id = ?", Number(id), merchant.id,
   );
   if (!campaign) return fail("Campagne introuvable.", 404);
@@ -25,7 +25,7 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
 
   const segment = campaign.segment as SegmentKey;
   if (!(segment in SEGMENTS)) return fail("Segment invalide.", 422);
-  const recipients = membersOfSegment(merchant.id, segment, true);
+  const recipients = await membersOfSegment(merchant.id, segment, true);
   if (recipients.length === 0) return fail("Aucun client dans ce segment pour le moment.", 422);
 
   let sent = 0;
@@ -40,8 +40,8 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
     });
     if (r.statut !== "echec") sent++;
   }
-  run("UPDATE campaigns SET statut = 'envoye', nb_envoyes = ?, planifie_le = ? WHERE id = ?", sent, now(), campaign.id);
-  audit(merchant.id, s.user.nom, "envoi_campagne", "campaign", { id: campaign.id, envoyes: sent });
+  await run("UPDATE campaigns SET statut = 'envoye', nb_envoyes = ?, planifie_le = ? WHERE id = ?", sent, now(), campaign.id);
+  await audit(merchant.id, s.user.nom, "envoi_campagne", "campaign", { id: campaign.id, envoyes: sent });
 
   const simulated = !isRealWhatsApp();
   return ok({

@@ -1,6 +1,8 @@
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { createClient, type Client, type InValue, type ResultSet, type Transaction } from "@libsql/client";
 import { seed } from "./seed";
 
 const SCHEMA = `
@@ -125,30 +127,92 @@ function open(): DatabaseSync {
   return d;
 }
 
-const store = globalThis as unknown as { __fideoDb?: DatabaseSync };
-export const db: DatabaseSync = store.__fideoDb ?? (store.__fideoDb = open());
+type Store = {
+  __fideoDb?: DatabaseSync;
+  __fideoTurso?: Client;
+};
+const store = globalThis as unknown as Store;
 
-export function all<T = Record<string, unknown>>(sql: string, ...params: unknown[]): T[] {
+/** Base distante Turso (production et développement quand TURSO_DATABASE_URL est défini). */
+const REMOTE_URL = process.env.TURSO_DATABASE_URL;
+const REMOTE_TOKEN = process.env.TURSO_AUTH_TOKEN;
+
+function remote(): Client {
+  if (!store.__fideoTurso) {
+    store.__fideoTurso = createClient({ url: REMOTE_URL as string, authToken: REMOTE_TOKEN });
+  }
+  return store.__fideoTurso;
+}
+
+/** Base SQLite locale (fichier data/fideo.db), utilisée sans Turso. */
+export const db: DatabaseSync = REMOTE_URL
+  ? (undefined as unknown as DatabaseSync)
+  : (store.__fideoDb ?? (store.__fideoDb = open()));
+
+/** Transaction Turso en cours pour le contexte asynchrone courant. */
+const txStore = new AsyncLocalStorage<Transaction>();
+
+function executor(): Pick<Client, "execute"> {
+  return txStore.getStore() ?? remote();
+}
+
+function rowsToObjects<T>(res: ResultSet): T[] {
+  return res.rows.map((row) => {
+    const out: Record<string, unknown> = {};
+    res.columns.forEach((col, i) => {
+      out[col] = (row as unknown as unknown[])[i];
+    });
+    return out as T;
+  });
+}
+
+export async function all<T = Record<string, unknown>>(sql: string, ...params: unknown[]): Promise<T[]> {
+  if (REMOTE_URL) {
+    const res = await executor().execute({ sql, args: params as InValue[] });
+    return rowsToObjects<T>(res);
+  }
   // node:sqlite renvoie des objets sans prototype : on les copie en objets simples
   // pour pouvoir les transmettre aux composants clients.
   const rows = db.prepare(sql).all(...params) as Record<string, unknown>[];
   return rows.map((r) => ({ ...r })) as T[];
 }
 
-export function get<T = Record<string, unknown>>(sql: string, ...params: unknown[]): T | undefined {
+export async function get<T = Record<string, unknown>>(sql: string, ...params: unknown[]): Promise<T | undefined> {
+  if (REMOTE_URL) {
+    const rows = await all<T>(sql, ...params);
+    return rows[0];
+  }
   const row = db.prepare(sql).get(...params) as Record<string, unknown> | undefined;
   return row ? ({ ...row } as T) : undefined;
 }
 
-export function run(sql: string, ...params: unknown[]): { changes: number; lastInsertRowid: number } {
+export async function run(sql: string, ...params: unknown[]): Promise<{ changes: number; lastInsertRowid: number }> {
+  if (REMOTE_URL) {
+    const res = await executor().execute({ sql, args: params as InValue[] });
+    return { changes: Number(res.rowsAffected ?? 0), lastInsertRowid: Number(res.lastInsertRowid ?? 0) };
+  }
   const r = db.prepare(sql).run(...params);
   return { changes: Number(r.changes), lastInsertRowid: Number(r.lastInsertRowid) };
 }
 
-export function tx<T>(fn: () => T): T {
+export async function tx<T>(fn: () => Promise<T> | T): Promise<T> {
+  if (REMOTE_URL) {
+    // Turso en HTTP : chaque requête est indépendante, on utilise donc une
+    // transaction interactive et on route les requêtes du callback dedans.
+    if (txStore.getStore()) return fn();
+    const t = await remote().transaction("write");
+    try {
+      const out = await txStore.run(t, fn);
+      await t.commit();
+      return out;
+    } catch (err) {
+      await t.rollback().catch(() => undefined);
+      throw err;
+    }
+  }
   db.exec("BEGIN");
   try {
-    const out = fn();
+    const out = await fn();
     db.exec("COMMIT");
     return out;
   } catch (err) {

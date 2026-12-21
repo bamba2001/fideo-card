@@ -17,7 +17,7 @@ type Row = {
 
 export default async function BonsPlansPage() {
   await connection();
-  const rows = all<Row>(
+  const rows = await all<Row>(
     `SELECT mc.slug, mc.nom, mc.metier, mc.ville, mc.quartier, mc.couleur_primaire, mc.plan,
             p.type,
             (SELECT r.libelle FROM rewards r WHERE r.program_id = p.id AND r.type = 'final' ORDER BY r.seuil LIMIT 1) AS libelle,

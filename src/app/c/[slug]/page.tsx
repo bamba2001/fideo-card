@@ -21,11 +21,11 @@ export default async function JoinPage({
   await connection();
   const { slug } = await params;
   const sp = await searchParams;
-  const merchant = get<Merchant>("SELECT * FROM merchants WHERE slug = ?", slug);
+  const merchant = await get<Merchant>("SELECT * FROM merchants WHERE slug = ?", slug);
   if (!merchant || merchant.statut !== "actif") notFound();
-  const bundle = getProgramBundle(merchant.id);
+  const bundle = await getProgramBundle(merchant.id);
   if (!bundle.program || !bundle.program.actif) notFound();
-  const offers = all<{ id: number; titre: string; texte: string }>("SELECT id, titre, texte FROM offers WHERE merchant_id = ? AND actif = 1 ORDER BY id DESC", merchant.id);
+  const offers = await all<{ id: number; titre: string; texte: string }>("SELECT id, titre, texte FROM offers WHERE merchant_id = ? AND actif = 1 ORDER BY id DESC", merchant.id);
   const session = await getSession();
   const isClient = session?.role === "client";
   const accent = bundle.design.accent ?? merchant.couleur_secondaire;

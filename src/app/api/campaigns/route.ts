@@ -15,10 +15,10 @@ export async function POST(req: Request) {
   if (!(segment in SEGMENTS)) return fail("Choisissez un segment de clients.", 422);
   if (message.length < 5) return fail("Écrivez votre message (5 caractères minimum).", 422);
 
-  const id = run(
+  const id = (await run(
     "INSERT INTO campaigns (merchant_id, nom, segment, canal, message, statut, created_at) VALUES (?, ?, ?, ?, ?, 'brouillon', ?)",
     s.merchant.id, nom, segment, canal, message, now(),
-  ).lastInsertRowid;
-  audit(s.merchant.id, s.user.nom, "creation_campagne", "campaign", { id, segment });
+  )).lastInsertRowid;
+  await audit(s.merchant.id, s.user.nom, "creation_campagne", "campaign", { id, segment });
   return ok({ id, message: "Campagne enregistrée." });
 }

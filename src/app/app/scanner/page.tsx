@@ -11,17 +11,17 @@ export const metadata = { title: "Scanner – Fidéo Card" };
 export default async function ScannerPage() {
   const s = await getMerchantSession();
   if (!s) redirect("/connexion");
-  const bundle = getProgramBundle(s.merchant.id);
+  const bundle = await getProgramBundle(s.merchant.id);
   if (!bundle.program) {
     return <p className="text-anthracite/60">Aucune carte active. Créez votre carte dans l&apos;onglet « Ma carte ».</p>;
   }
-  const recent = all<{ id: number; prenom: string; valeur: number; montant: number; statut: string; motif: string | null; created_at: string }>(
+  const recent = await all<{ id: number; prenom: string; valeur: number; montant: number; statut: string; motif: string | null; created_at: string }>(
     `SELECT v.id, c.prenom, v.valeur, v.montant, v.statut, v.motif_annulation AS motif, v.created_at
      FROM visits v JOIN memberships m ON m.id = v.membership_id JOIN customers c ON c.id = m.customer_id
      WHERE m.merchant_id = ? ORDER BY v.id DESC LIMIT 12`,
     s.merchant.id,
   );
-  const storeCount = get<{ c: number }>("SELECT COUNT(*) AS c FROM stores WHERE merchant_id = ?", s.merchant.id)?.c ?? 0;
+  const storeCount = (await get<{ c: number }>("SELECT COUNT(*) AS c FROM stores WHERE merchant_id = ?", s.merchant.id))?.c ?? 0;
 
   return (
     <div className="flex flex-col gap-5">

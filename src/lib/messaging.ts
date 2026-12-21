@@ -52,7 +52,7 @@ export async function sendMessage(input: MsgInput): Promise<{ id: number; statut
     }
   }
 
-  const r = run(
+  const r = await run(
     `INSERT INTO messages (customer_id, merchant_id, canal, modele, contenu, telephone, statut, cout, envoye_le)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     input.customerId ?? null, input.merchantId ?? null, canal, input.modele ?? "", input.body, input.to, statut, cout,

@@ -106,8 +106,8 @@ export async function getMerchantSession() {
   await connection();
   const s = await getSession();
   if (!s || s.role !== "merchant") return null;
-  const merchant = get<Merchant>("SELECT * FROM merchants WHERE id = ?", s.merchantId);
-  const user = get<MerchantUser>("SELECT * FROM merchant_users WHERE id = ?", s.uid);
+  const merchant = await get<Merchant>("SELECT * FROM merchants WHERE id = ?", s.merchantId);
+  const user = await get<MerchantUser>("SELECT * FROM merchant_users WHERE id = ?", s.uid);
   if (!merchant || !user) return null;
   return { session: s, merchant, user };
 }
@@ -122,7 +122,7 @@ export async function requestOtp(rawPhone: string, but: OtpPurpose): Promise<Otp
   const phone = normalizePhone(rawPhone);
   if (!phone) return { ok: false, error: "Entrez un numéro de téléphone valide (ex. 77 123 45 67)." };
   const tenMinAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-  const recent = get<{ c: number }>(
+  const recent = await get<{ c: number }>(
     "SELECT COUNT(*) AS c FROM otp_codes WHERE telephone = ? AND but = ? AND created_at > ?",
     phone, but, tenMinAgo,
   );
@@ -131,7 +131,7 @@ export async function requestOtp(rawPhone: string, but: OtpPurpose): Promise<Otp
   }
   const code = String(randomInt(100000, 1000000));
   const expires = new Date(Date.now() + 5 * 60 * 1000).toISOString();
-  run(
+  await run(
     "INSERT INTO otp_codes (telephone, code, but, expires_at, created_at) VALUES (?, ?, ?, ?, ?)",
     phone, code, but, expires, now(),
   );
@@ -144,10 +144,10 @@ export async function requestOtp(rawPhone: string, but: OtpPurpose): Promise<Otp
   return { ok: true, devCode: isRealWhatsApp() ? undefined : code };
 }
 
-export function verifyOtp(rawPhone: string, but: OtpPurpose, code: string): { ok: true; phone: string } | { ok: false; error: string } {
+export async function verifyOtp(rawPhone: string, but: OtpPurpose, code: string): Promise<{ ok: true; phone: string } | { ok: false; error: string }> {
   const phone = normalizePhone(rawPhone);
   if (!phone) return { ok: false, error: "Numéro invalide." };
-  const row = get<{ id: number; code: string; tentatives: number; expires_at: string }>(
+  const row = await get<{ id: number; code: string; tentatives: number; expires_at: string }>(
     "SELECT id, code, tentatives, expires_at FROM otp_codes WHERE telephone = ? AND but = ? AND used = 0 ORDER BY id DESC LIMIT 1",
     phone, but,
   );
@@ -155,17 +155,17 @@ export function verifyOtp(rawPhone: string, but: OtpPurpose, code: string): { ok
   if (row.expires_at < now()) return { ok: false, error: "Le code a expiré. Demandez un nouveau code." };
   if (row.tentatives >= 5) return { ok: false, error: "Trop de tentatives. Demandez un nouveau code." };
   if (row.code !== code.trim()) {
-    run("UPDATE otp_codes SET tentatives = tentatives + 1 WHERE id = ?", row.id);
+    await run("UPDATE otp_codes SET tentatives = tentatives + 1 WHERE id = ?", row.id);
     return { ok: false, error: "Code incorrect. Vérifiez le code reçu." };
   }
-  run("UPDATE otp_codes SET used = 1 WHERE id = ?", row.id);
+  await run("UPDATE otp_codes SET used = 1 WHERE id = ?", row.id);
   return { ok: true, phone };
 }
 
 /* ---------------- Audit ---------------- */
 
-export function audit(merchantId: number | null, acteur: string, action: string, entite = "", details: unknown = ""): void {
-  run(
+export async function audit(merchantId: number | null, acteur: string, action: string, entite = "", details: unknown = ""): Promise<void> {
+  await run(
     "INSERT INTO audit_logs (merchant_id, acteur, action, entite, details, created_at) VALUES (?, ?, ?, ?, ?, ?)",
     merchantId, acteur, action, entite, typeof details === "string" ? details : JSON.stringify(details), now(),
   );
@@ -200,11 +200,11 @@ export type VisitRow = {
   statut: "valid" | "cancelled"; motif_annulation: string | null; idempotency_key: string | null; note: string; created_at: string;
 };
 
-export function activeProgram(merchantId: number): Program | undefined {
+export function activeProgram(merchantId: number): Promise<Program | undefined> {
   return get<Program>("SELECT * FROM programs WHERE merchant_id = ? ORDER BY id DESC LIMIT 1", merchantId);
 }
 
-export function programRewards(programId: number): RewardRow[] {
+export function programRewards(programId: number): RewardRow[] | Promise<RewardRow[]> {
   return all<RewardRow>("SELECT * FROM rewards WHERE program_id = ? ORDER BY seuil ASC", programId);
 }
 

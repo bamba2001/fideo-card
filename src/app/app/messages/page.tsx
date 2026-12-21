@@ -18,17 +18,17 @@ export default async function MessagesPage() {
   const plan = planOf(merchant.plan);
   const isOwner = session.role === "merchant" && session.staffRole === "owner";
 
-  const campaigns = all<{ id: number; nom: string; segment: string; canal: string; message: string; statut: string; nb_envoyes: number; created_at: string }>(
+  const campaigns = await all<{ id: number; nom: string; segment: string; canal: string; message: string; statut: string; nb_envoyes: number; created_at: string }>(
     "SELECT id, nom, segment, canal, message, statut, nb_envoyes, created_at FROM campaigns WHERE merchant_id = ? ORDER BY id DESC LIMIT 20",
     merchant.id,
   );
-  const messages = all<{ id: number; telephone: string; contenu: string; statut: string; modele: string; envoye_le: string }>(
+  const messages = await all<{ id: number; telephone: string; contenu: string; statut: string; modele: string; envoye_le: string }>(
     "SELECT id, telephone, contenu, statut, modele, envoye_le FROM messages WHERE merchant_id = ? ORDER BY id DESC LIMIT 30",
     merchant.id,
   );
   const counts: Record<string, number> = {};
   for (const key of Object.keys(SEGMENTS) as SegmentKey[]) {
-    counts[key] = membersOfSegment(merchant.id, key, true).length;
+    counts[key] = (await membersOfSegment(merchant.id, key, true)).length;
   }
   void getProgramBundle;
 

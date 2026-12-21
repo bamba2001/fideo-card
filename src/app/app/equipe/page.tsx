@@ -15,15 +15,15 @@ export default async function EquipePage() {
   const plan = planOf(merchant.plan);
   const isOwner = session.role === "merchant" && session.staffRole === "owner";
 
-  const employees = all<{ id: number; nom: string; telephone: string; role: string; created_at: string }>(
+  const employees = await all<{ id: number; nom: string; telephone: string; role: string; created_at: string }>(
     "SELECT id, nom, telephone, role, created_at FROM merchant_users WHERE merchant_id = ? ORDER BY id",
     merchant.id,
   );
-  const stores = all<{ id: number; nom: string; adresse: string; quartier: string; ville: string }>(
+  const stores = await all<{ id: number; nom: string; adresse: string; quartier: string; ville: string }>(
     "SELECT id, nom, adresse, quartier, ville FROM stores WHERE merchant_id = ? ORDER BY id",
     merchant.id,
   );
-  const logs = all<{ id: number; acteur: string; action: string; entite: string; details: string; created_at: string }>(
+  const logs = await all<{ id: number; acteur: string; action: string; entite: string; details: string; created_at: string }>(
     "SELECT id, acteur, action, entite, details, created_at FROM audit_logs WHERE merchant_id = ? ORDER BY id DESC LIMIT 25",
     merchant.id,
   );

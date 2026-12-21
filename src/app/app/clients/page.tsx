@@ -22,11 +22,11 @@ export default async function ClientsPage({
   const sp = await searchParams;
   const q = (sp.q ?? "").trim().toLowerCase();
   const segment = (sp.segment && sp.segment in SEGMENTS ? sp.segment : "tous") as SegmentKey;
-  const bundle = getProgramBundle(merchant.id);
+  const bundle = await getProgramBundle(merchant.id);
   const plan = planOf(merchant.plan);
   const unit = bundle.type === "stamps" ? "tampons" : "points";
 
-  const allMembers = listMemberships(merchant.id);
+  const allMembers = await listMemberships(merchant.id);
   const members = allMembers.filter((m) => {
     const okSeg = segmentsOf(m, bundle.rewards, merchant.inactive_jours).includes(segment);
     const okQ = !q || m.prenom.toLowerCase().includes(q) || m.telephone.includes(q.replace(/\s/g, "")) || m.telephone.includes(q);

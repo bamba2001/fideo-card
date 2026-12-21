@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   const telephone = normalizePhone(rawTel) ?? rawTel;
   if (!/^\+?[0-9][0-9 ]{7,19}$/.test(telephone)) return fail("Entrez un numéro de téléphone valide.", 422);
 
-  run(
+  await run(
     "INSERT INTO preinscriptions (commerce, metier, telephone, ville, statut, created_at) VALUES (?, ?, ?, ?, 'nouveau', ?)",
     commerce, metier, telephone, ville, now(),
   );

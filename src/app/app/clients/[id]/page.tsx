@@ -13,10 +13,10 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
   const s = await getMerchantSession();
   if (!s) redirect("/connexion");
   const { id } = await params;
-  const detail = clientDetail(s.merchant.id, Number(id));
+  const detail = await clientDetail(s.merchant.id, Number(id));
   if (!detail) notFound();
   const { member } = detail;
-  const bundle = getProgramBundle(s.merchant.id);
+  const bundle = await getProgramBundle(s.merchant.id);
   const unit = bundle.type === "stamps" ? "tampons" : "points";
   const seuil = finalThreshold(bundle.rewards);
   const pct = seuil > 0 ? Math.min(100, Math.round((member.solde / seuil) * 100)) : 0;

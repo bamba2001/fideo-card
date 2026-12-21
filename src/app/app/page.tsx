@@ -16,11 +16,11 @@ export default async function DashboardPage() {
   const s = await getMerchantSession();
   if (!s) redirect("/connexion");
   const { merchant, user } = s;
-  const stats = merchantStats(merchant.id);
+  const stats = await merchantStats(merchant.id);
   const plan = planOf(merchant.plan);
   const unit = stats.type === "stamps" ? "tampons" : "points";
   const maxDay = Math.max(1, ...stats.graph.map((d) => d.count));
-  const risky = membersOfSegment(merchant.id, "risque").slice(0, 5);
+  const risky = (await membersOfSegment(merchant.id, "risque")).slice(0, 5);
   const recap = msgRecap(merchant.nom, stats.passages7, stats.nouveaux, stats.aRisque);
   const offre = "-10 % sur votre prochaine visite";
 

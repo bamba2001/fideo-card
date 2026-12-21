@@ -12,15 +12,15 @@ export async function POST(req: Request) {
   const body = await readJson(req);
   const reference = str(body.reference, 60);
   const statut = str(body.statut, 20);
-  const payment = get<{ id: number; merchant_id: number; statut: string }>("SELECT * FROM payments WHERE reference = ?", reference);
+  const payment = await get<{ id: number; merchant_id: number; statut: string }>("SELECT * FROM payments WHERE reference = ?", reference);
   if (!payment) return fail("Paiement introuvable.", 404);
   if (statut !== "paye" || payment.statut === "paye") return ok({ ignored: true });
 
   const plan = planKeyOf(str(body.plan, 10));
   const next = new Date(Date.now() + 30 * 86400000).toISOString();
-  run("UPDATE payments SET statut = 'paye' WHERE id = ?", payment.id);
-  run("UPDATE merchants SET plan = ? WHERE id = ?", plan, payment.merchant_id);
-  run(
+  await run("UPDATE payments SET statut = 'paye' WHERE id = ?", payment.id);
+  await run("UPDATE merchants SET plan = ? WHERE id = ?", plan, payment.merchant_id);
+  await run(
     `INSERT INTO subscriptions (merchant_id, plan, statut, periode, prochain_paiement, created_at)
      VALUES (?, ?, 'actif', 'mensuel', ?, ?)
      ON CONFLICT(merchant_id) DO UPDATE SET plan = excluded.plan, statut = 'actif', prochain_paiement = excluded.prochain_paiement`,

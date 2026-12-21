@@ -14,10 +14,10 @@ export default async function CartePage() {
   const s = await getMerchantSession();
   if (!s) redirect("/connexion");
   const { merchant } = s;
-  const bundle = getProgramBundle(merchant.id);
+  const bundle = await getProgramBundle(merchant.id);
   if (!bundle.program) return <p className="text-anthracite/60">Aucune carte. Contactez le support.</p>;
-  const offers = all<{ id: number; titre: string; texte: string }>("SELECT id, titre, texte FROM offers WHERE merchant_id = ? AND actif = 1 ORDER BY id DESC", merchant.id);
-  const prizes = all<{ id: number; libelle: string; probabilite: number; stock: number | null }>("SELECT id, libelle, probabilite, stock FROM wheel_prizes WHERE merchant_id = ? ORDER BY probabilite DESC", merchant.id);
+  const offers = await all<{ id: number; titre: string; texte: string }>("SELECT id, titre, texte FROM offers WHERE merchant_id = ? AND actif = 1 ORDER BY id DESC", merchant.id);
+  const prizes = await all<{ id: number; libelle: string; probabilite: number; stock: number | null }>("SELECT id, libelle, probabilite, stock FROM wheel_prizes WHERE merchant_id = ? ORDER BY probabilite DESC", merchant.id);
   const plan = planOf(merchant.plan);
 
   return (

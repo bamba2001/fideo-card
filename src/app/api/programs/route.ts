@@ -52,22 +52,22 @@ export async function PATCH(req: Request) {
           plafondJour: Math.min(10, Math.max(1, int(rawParams.plafondJour, 3))),
         };
 
-  const program = get<Program>("SELECT * FROM programs WHERE merchant_id = ? ORDER BY id DESC LIMIT 1", merchant.id);
+  const program = await get<Program>("SELECT * FROM programs WHERE merchant_id = ? ORDER BY id DESC LIMIT 1", merchant.id);
   if (!program) return fail("Programme introuvable.", 404);
 
-  tx(() => {
-    run(
+  await tx(async () => {
+    await run(
       `UPDATE programs SET type = ?, params_json = ?, design_json = ?, description = ?, conditions = ?, date_expiration = ?, actif = 1 WHERE id = ?`,
       type, JSON.stringify(params), JSON.stringify({ fond, accent }), description, conditions, dateExpiration, program.id,
     );
-    run("DELETE FROM rewards WHERE program_id = ?", program.id);
+    await run("DELETE FROM rewards WHERE program_id = ?", program.id);
     for (const r of rewards) {
-      run("INSERT INTO rewards (program_id, seuil, libelle, type, expiration_jours) VALUES (?, ?, ?, ?, ?)",
+      await run("INSERT INTO rewards (program_id, seuil, libelle, type, expiration_jours) VALUES (?, ?, ?, ?, ?)",
         program.id, r.seuil, r.libelle, r.type, r.type === "final" ? (r.expiration_jours ?? 60) : r.expiration_jours);
     }
-    run("UPDATE merchants SET couleur_primaire = ?, couleur_secondaire = ? WHERE id = ?", fond, accent, merchant.id);
+    await run("UPDATE merchants SET couleur_primaire = ?, couleur_secondaire = ? WHERE id = ?", fond, accent, merchant.id);
   });
 
-  audit(merchant.id, s.user.nom, "modification_carte", "program", { type, rewards: rewards.length });
+  await audit(merchant.id, s.user.nom, "modification_carte", "program", { type, rewards: rewards.length });
   return ok({ message: "Carte enregistrée." });
 }

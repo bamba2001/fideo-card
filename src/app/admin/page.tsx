@@ -12,7 +12,7 @@ export default async function AdminPage() {
   await connection();
   const s = await getSession();
   if (!s || s.role !== "admin") redirect("/admin/connexion");
-  const overview = adminOverview();
+  const overview = await adminOverview();
   return (
     <div className="min-h-screen bg-creme">
       <AdminPanel

@@ -21,10 +21,10 @@ export type MemberRow = {
   total_depense: number;
 };
 
-export function getProgramBundle(merchantId: number) {
-  const program = get<Program>("SELECT * FROM programs WHERE merchant_id = ? ORDER BY id DESC LIMIT 1", merchantId);
+export async function getProgramBundle(merchantId: number) {
+  const program = await get<Program>("SELECT * FROM programs WHERE merchant_id = ? ORDER BY id DESC LIMIT 1", merchantId);
   const rewards = program
-    ? all<RewardRow>("SELECT * FROM rewards WHERE program_id = ? ORDER BY seuil ASC", program.id)
+    ? await all<RewardRow>("SELECT * FROM rewards WHERE program_id = ? ORDER BY seuil ASC", program.id)
     : [];
   return {
     program,
@@ -35,7 +35,7 @@ export function getProgramBundle(merchantId: number) {
   };
 }
 
-export function listMemberships(merchantId: number): MemberRow[] {
+export function listMemberships(merchantId: number): Promise<MemberRow[]> {
   return all<MemberRow>(
     `SELECT m.id, c.prenom, c.telephone, c.date_naissance, m.solde, m.niveau, m.created_at, m.consentement,
             m.code_parrainage, m.parrain_id,
@@ -60,10 +60,10 @@ export function segmentsOf(row: MemberRow, rewards: RewardRow[], inactiveJours: 
   return out;
 }
 
-export function membersOfSegment(merchantId: number, segment: SegmentKey, onlyConsenting = false): MemberRow[] {
-  const merchant = get<Merchant>("SELECT * FROM merchants WHERE id = ?", merchantId);
-  const bundle = getProgramBundle(merchantId);
-  const rows = listMemberships(merchantId);
+export async function membersOfSegment(merchantId: number, segment: SegmentKey, onlyConsenting = false): Promise<MemberRow[]> {
+  const merchant = await get<Merchant>("SELECT * FROM merchants WHERE id = ?", merchantId);
+  const bundle = await getProgramBundle(merchantId);
+  const rows = await listMemberships(merchantId);
   return rows.filter(
     (r) =>
       (!onlyConsenting || r.consentement === 1) &&
@@ -73,17 +73,17 @@ export function membersOfSegment(merchantId: number, segment: SegmentKey, onlyCo
 
 const DAY_LABELS = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"];
 
-export function merchantStats(merchantId: number) {
-  const merchant = get<Merchant>("SELECT * FROM merchants WHERE id = ?", merchantId)!;
-  const bundle = getProgramBundle(merchantId);
-  const members = listMemberships(merchantId);
+export async function merchantStats(merchantId: number) {
+  const merchant = (await get<Merchant>("SELECT * FROM merchants WHERE id = ?", merchantId))!;
+  const bundle = await getProgramBundle(merchantId);
+  const members = await listMemberships(merchantId);
   const now = new Date();
   const today = todayKey(now);
   const yesterday = todayKey(new Date(now.getTime() - 86400000));
   const since30 = new Date(now.getTime() - 30 * 86400000).toISOString();
   const since7 = new Date(now.getTime() - 7 * 86400000).toISOString();
 
-  const visits = all<{
+  const visits = await all<{
     id: number; membership_id: number; montant: number; valeur: number; statut: string; motif_annulation: string | null;
     created_at: string; prenom: string; telephone: string; staff_nom: string | null;
   }>(
@@ -111,12 +111,12 @@ export function merchantStats(merchantId: number) {
     };
   });
 
-  const redemptions = get<{ c: number }>(
+  const redemptions = (await get<{ c: number }>(
     `SELECT COUNT(*) AS c FROM reward_redemptions r JOIN memberships m ON m.id = r.membership_id WHERE m.merchant_id = ?`,
     merchantId,
-  )?.c ?? 0;
+  ))?.c ?? 0;
 
-  const mess = get<{ c: number }>("SELECT COUNT(*) AS c FROM messages WHERE merchant_id = ?", merchantId)?.c ?? 0;
+  const mess = (await get<{ c: number }>("SELECT COUNT(*) AS c FROM messages WHERE merchant_id = ?", merchantId))?.c ?? 0;
 
   const actifs = members.filter((m) => m.last_visit && m.last_visit >= new Date(now.getTime() - 30 * 86400000).toISOString()).length;
   const avecVisites = members.filter((m) => m.visits > 0).length;
@@ -148,12 +148,12 @@ export function merchantStats(merchantId: number) {
   };
 }
 
-export function clientDetail(merchantId: number, membershipId: number) {
-  const member = listMemberships(merchantId).find((m) => m.id === membershipId);
+export async function clientDetail(merchantId: number, membershipId: number) {
+  const member = (await listMemberships(merchantId)).find((m) => m.id === membershipId);
   if (!member) return null;
-  const raw = get<{ id: number }>("SELECT id FROM memberships WHERE id = ? AND merchant_id = ?", membershipId, merchantId)!;
-  const memberBase = get<{ program_id: number; created_at: string }>("SELECT program_id, created_at FROM memberships WHERE id = ?", raw.id)!;
-  const visits = all<{
+  const raw = (await get<{ id: number }>("SELECT id FROM memberships WHERE id = ? AND merchant_id = ?", membershipId, merchantId))!;
+  const memberBase = (await get<{ program_id: number; created_at: string }>("SELECT program_id, created_at FROM memberships WHERE id = ?", raw.id))!;
+  const visits = await all<{
     id: number; montant: number; valeur: number; statut: string; motif_annulation: string | null; note: string;
     created_at: string; staff_nom: string | null; store_nom: string | null;
   }>(
@@ -162,28 +162,28 @@ export function clientDetail(merchantId: number, membershipId: number) {
      WHERE v.membership_id = ? ORDER BY v.created_at DESC LIMIT 100`,
     membershipId,
   );
-  const redemptions = all<{ id: number; libelle: string; created_at: string }>(
+  const redemptions = await all<{ id: number; libelle: string; created_at: string }>(
     "SELECT id, libelle, created_at FROM reward_redemptions WHERE membership_id = ? ORDER BY created_at DESC",
     membershipId,
   );
-  const parrainages = get<{ c: number }>(
+  const parrainages = (await get<{ c: number }>(
     "SELECT COUNT(*) AS c FROM referrals WHERE parrain_membership_id = ?",
     membershipId,
-  )?.c ?? 0;
+  ))?.c ?? 0;
   return { member, program_id: memberBase.program_id, visits, redemptions, parrainages };
 }
 
-export function adminOverview() {
-  const merchants = all<Merchant & { clients: number; passages: number }>(
+export async function adminOverview() {
+  const merchants = await all<Merchant & { clients: number; passages: number }>(
     `SELECT m.*,
        (SELECT COUNT(*) FROM memberships x WHERE x.merchant_id = m.id) AS clients,
        (SELECT COUNT(*) FROM visits v JOIN memberships x ON x.id = v.membership_id WHERE x.merchant_id = m.id AND v.statut = 'valid') AS passages
      FROM merchants m ORDER BY m.created_at DESC`,
   );
-  const preinscriptions = all<{ id: number; commerce: string; metier: string; telephone: string; ville: string; statut: string; created_at: string }>(
+  const preinscriptions = await all<{ id: number; commerce: string; metier: string; telephone: string; ville: string; statut: string; created_at: string }>(
     "SELECT * FROM preinscriptions ORDER BY created_at DESC",
   );
-  const messages = all<{ id: number; telephone: string; contenu: string; statut: string; modele: string; envoye_le: string }>(
+  const messages = await all<{ id: number; telephone: string; contenu: string; statut: string; modele: string; envoye_le: string }>(
     "SELECT * FROM messages ORDER BY id DESC LIMIT 40",
   );
   const totals = {

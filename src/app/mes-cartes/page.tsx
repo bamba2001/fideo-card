@@ -39,7 +39,7 @@ export default async function MesCartesPage() {
     );
   }
 
-  const customer = get<Customer>("SELECT * FROM customers WHERE id = ?", session.uid);
+  const customer = await get<Customer>("SELECT * FROM customers WHERE id = ?", session.uid);
   if (!customer) {
     return <div className="p-8 text-center text-anthracite/60">Compte introuvable.</div>;
   }
@@ -49,7 +49,7 @@ export default async function MesCartesPage() {
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
   const origin = `${proto}://${host}`;
 
-  const rows = all<Row>(
+  const rows = await all<Row>(
     `SELECT m.id, m.solde, m.niveau, m.consentement, m.code_parrainage, p.id AS program_id, p.type, p.params_json, p.design_json, p.description,
             mc.id AS merchant_id, mc.nom AS merchant_nom, mc.slug, mc.plan, mc.telephone AS merchant_tel,
             mc.couleur_primaire, mc.couleur_secondaire
@@ -59,8 +59,9 @@ export default async function MesCartesPage() {
     customer.id,
   );
 
-  const cards: ClientCardData[] = rows.map((r) => {
-    const rewards = all<{ id: number; seuil: number; libelle: string; type: string }>(
+  const cards: ClientCardData[] = [];
+  for (const r of rows) {
+    const rewards = await all<{ id: number; seuil: number; libelle: string; type: string }>(
       "SELECT id, seuil, libelle, type FROM rewards WHERE program_id = ? ORDER BY seuil ASC", r.program_id,
     );
     const params = resolveParams(JSON.parse(r.params_json || "{}"));
@@ -71,19 +72,19 @@ export default async function MesCartesPage() {
     const rest = remaining(r.solde, rewards.map((x) => ({ ...x, type: x.type as "final" | "intermediaire", expiration_jours: null })), r.type, JSON.parse(r.params_json || "{}"));
     const unit = r.type === "stamps" ? "tampon(s)" : "point(s)";
     const restLabel = ready ? "Récompense prête !" : finalReward ? `Encore ${rest} ${unit} avant : ${finalReward.libelle}` : "Chaque visite compte";
-    const offers = all<{ titre: string; texte: string }>("SELECT titre, texte FROM offers WHERE merchant_id = ? AND actif = 1 ORDER BY id DESC LIMIT 3", r.merchant_id);
-    const visits = get<{ c: number; last: string | null }>(
+    const offers = await all<{ titre: string; texte: string }>("SELECT titre, texte FROM offers WHERE merchant_id = ? AND actif = 1 ORDER BY id DESC LIMIT 3", r.merchant_id);
+    const visits = await get<{ c: number; last: string | null }>(
       "SELECT COUNT(*) AS c, MAX(created_at) AS last FROM visits WHERE membership_id = ? AND statut = 'valid'", r.id,
     );
-    const prizes = all<{ libelle: string }>("SELECT libelle FROM wheel_prizes WHERE merchant_id = ? AND (stock IS NULL OR stock > 0)", r.merchant_id);
-    const lastSpin = get<{ created_at: string }>("SELECT created_at FROM wheel_spins WHERE membership_id = ? ORDER BY id DESC LIMIT 1", r.id);
+    const prizes = await all<{ libelle: string }>("SELECT libelle FROM wheel_prizes WHERE merchant_id = ? AND (stock IS NULL OR stock > 0)", r.merchant_id);
+    const lastSpin = await get<{ created_at: string }>("SELECT created_at FROM wheel_spins WHERE membership_id = ? ORDER BY id DESC LIMIT 1", r.id);
     const canSpin = prizes.length > 0 && (!lastSpin || !withinLastDays(lastSpin.created_at, 7));
     let nextSpin: string | null = null;
     if (lastSpin && !canSpin) {
       const d = new Date(new Date(lastSpin.created_at).getTime() + 7 * 86400000);
       nextSpin = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
     }
-    return {
+    cards.push({
       membershipId: r.id,
       merchantNom: r.merchant_nom,
       slug: r.slug,
@@ -105,7 +106,7 @@ export default async function MesCartesPage() {
       offers,
       whatsappLink: waLink(r.merchant_tel, `Bonjour ${r.merchant_nom} !`),
       referralUrl: `${origin}/c/${r.slug}?p=${r.code_parrainage}`,
-      parrainages: get<{ c: number }>("SELECT COUNT(*) AS c FROM referrals WHERE parrain_membership_id = ?", r.id)?.c ?? 0,
+      parrainages: (await get<{ c: number }>("SELECT COUNT(*) AS c FROM referrals WHERE parrain_membership_id = ?", r.id))?.c ?? 0,
       wheel: {
         available: planOf(r.plan).roue && prizes.length > 0,
         canSpin,
@@ -113,8 +114,8 @@ export default async function MesCartesPage() {
         prizes: prizes.slice(0, 4).map((p) => p.libelle),
       },
       consentement: r.consentement === 1,
-    };
-  });
+    });
+  }
 
   return (
     <div className="min-h-screen bg-creme">

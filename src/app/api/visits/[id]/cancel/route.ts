@@ -8,7 +8,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (!s) return fail("Connectez-vous d'abord.", 401);
   const { id } = await ctx.params;
   const visitId = Number(id);
-  const visit = get<{ id: number; membership_id: number; valeur: number; montant: number; statut: string; created_at: string }>(
+  const visit = await get<{ id: number; membership_id: number; valeur: number; montant: number; statut: string; created_at: string }>(
     `SELECT v.id, v.membership_id, v.valeur, v.montant, v.statut, v.created_at
      FROM visits v JOIN memberships m ON m.id = v.membership_id
      WHERE v.id = ? AND m.merchant_id = ?`,
@@ -21,13 +21,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
 
   const body = await readJson(req);
   const motif = str(body.motif, 120) || "Erreur de saisie";
-  const solde = tx(() => {
-    run("UPDATE visits SET statut = 'cancelled', motif_annulation = ? WHERE id = ?", motif, visitId);
-    const m = get<{ solde: number }>("SELECT solde FROM memberships WHERE id = ?", visit.membership_id)!;
+  const solde = await tx(async () => {
+    await run("UPDATE visits SET statut = 'cancelled', motif_annulation = ? WHERE id = ?", motif, visitId);
+    const m = (await get<{ solde: number }>("SELECT solde FROM memberships WHERE id = ?", visit.membership_id))!;
     const next = Math.max(0, m.solde - visit.valeur);
-    run("UPDATE memberships SET solde = ? WHERE id = ?", next, visit.membership_id);
+    await run("UPDATE memberships SET solde = ? WHERE id = ?", next, visit.membership_id);
     return next;
   });
-  audit(s.merchant.id, s.user.nom, "annulation_passage", "visit", { visitId, motif });
+  await audit(s.merchant.id, s.user.nom, "annulation_passage", "visit", { visitId, motif });
   return ok({ solde });
 }

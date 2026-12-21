@@ -13,10 +13,10 @@ export default async function AbonnementPage() {
   if (!s) redirect("/connexion");
   const { merchant } = s;
 
-  const subscription = get<{ plan: string; statut: string; prochain_paiement: string | null }>(
+  const subscription = (await get<{ plan: string; statut: string; prochain_paiement: string | null }>(
     "SELECT plan, statut, prochain_paiement FROM subscriptions WHERE merchant_id = ?", merchant.id,
-  ) ?? null;
-  const payments = all<{ id: number; fournisseur: string; reference: string; montant_fcfa: number; statut: string; created_at: string }>(
+  )) ?? null;
+  const payments = await all<{ id: number; fournisseur: string; reference: string; montant_fcfa: number; statut: string; created_at: string }>(
     "SELECT id, fournisseur, reference, montant_fcfa, statut, created_at FROM payments WHERE merchant_id = ? ORDER BY id DESC LIMIT 20",
     merchant.id,
   );

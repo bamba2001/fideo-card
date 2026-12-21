@@ -13,7 +13,7 @@ export default async function KitPage() {
   const s = await getMerchantSession();
   if (!s) redirect("/connexion");
   const { merchant } = s;
-  const bundle = getProgramBundle(merchant.id);
+  const bundle = await getProgramBundle(merchant.id);
   const finalReward = bundle.rewards.find((r) => r.type === "final");
 
   const h = await headers();
