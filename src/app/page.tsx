@@ -4,6 +4,7 @@ import { PhoneMockup } from "@/components/PhoneMockup";
 import { PreInscriptionForm } from "@/components/PreInscriptionForm";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import { Reveal } from "@/components/landing/Reveal";
+import { VideoSection } from "@/components/landing/VideoSection";
 import {
   BeforeAfterIllustration,
   CounterIllustration,
@@ -68,7 +69,7 @@ const FEATURES = [
   {
     icon: IconGrowth,
     title: "Croissance",
-    text: "Parrainage, roue gagnante, demandes d’avis Google, coupon de première visite et annuaire des bons plans.",
+    text: "Parrainage, roue gagnante, coupon de première visite et annuaire des bons plans.",
     tag: "Plus de visites",
   },
   {
@@ -84,7 +85,7 @@ const INNOVATIONS = [
     icon: IconMic,
     title: "Assistant vocal",
     text: "Envoyez un vocal en wolof ou en français sur WhatsApp : « Combien de clients cette semaine ? » La réponse arrive.",
-    status: "Nouveau",
+    status: "Bientôt",
     tone: "gold",
   },
   {
@@ -97,43 +98,43 @@ const INNOVATIONS = [
   {
     icon: IconOffline,
     title: "Sans smartphone",
-    text: "Consultez ses points avec un code USSD ou son numéro.",
-    status: "Nouveau",
+    text: "Le code USSD est en préparation : le client consultera ses points sans smartphone.",
+    status: "Bientôt",
     tone: "gold",
   },
   {
     icon: IconCalendar,
     title: "Calendrier culturel",
     text: "Campagnes prêtes pour Tabaski, Korité, Magal, Gamou et la rentrée.",
-    status: "Nouveau",
+    status: "Bientôt",
     tone: "gold",
   },
   {
     icon: IconGift,
     title: "Cadeaux diaspora",
     text: "Un proche à l’étranger offre un crédit à sa famille au Sénégal.",
-    status: "Nouveau",
+    status: "Bientôt",
     tone: "gold",
   },
   {
     icon: IconMap,
     title: "Fidéo Club de quartier",
     text: "Une carte commune à plusieurs commerces, avec points croisés.",
-    status: "Nouveau",
+    status: "Bientôt",
     tone: "gold",
   },
   {
     icon: IconSpark,
     title: "Conseiller IA",
     text: "« Vos clients du jeudi ne reviennent pas : voici l’offre à envoyer. »",
-    status: "Nouveau",
+    status: "Bientôt",
     tone: "gold",
   },
   {
     icon: IconShield,
     title: "Antifraude",
-    text: "QR qui change à chaque passage, plafond de tampons par jour, alertes.",
-    status: "Nouveau",
+    text: "QR qui change à chaque minute, plafond de tampons par jour, annulation de passage sous 10 minutes et journal des actions.",
+    status: "Inclus",
     tone: "gold",
   },
 ];
@@ -155,7 +156,7 @@ const STEPS = [
     n: "3",
     title: "Validez chaque passage",
     text: "Un scan, le tampon est ajouté et le client est prévenu sur WhatsApp.",
-    detail: "Ou saisissez simplement le numéro du client. Même sans réseau.",
+    detail: "Ou saisissez simplement le numéro du client. Si le réseau coupe, réessayez dès qu’il revient.",
   },
 ];
 
@@ -190,10 +191,10 @@ const PLANS = [
     tagline: "Pour faire grandir votre commerce.",
     features: [
       "Tout le plan Starter",
-      "Relances et segments",
-      "Roue et avis Google",
-      "Assistant vocal et conseiller IA",
-      "Plusieurs boutiques",
+      "Relances, anniversaires et segments",
+      "Roue gagnante",
+      "Plusieurs boutiques et employés",
+      "Export des clients",
     ],
     cta: "Choisir Pro",
     featured: false,
@@ -207,7 +208,7 @@ const FAQ = [
   },
   {
     q: "Et sans smartphone ?",
-    a: "Ils donnent leur numéro au comptoir et consultent leurs points par code USSD ou par téléphone auprès du commerce. Personne n’est laissé de côté.",
+    a: "Le code USSD est en préparation. En attendant, le client donne son numéro au comptoir et le commerçant lui indique son solde.",
   },
   {
     q: "Comment je règle l’abonnement ?",
@@ -215,7 +216,7 @@ const FAQ = [
   },
   {
     q: "Est-ce que ça marche si le réseau est faible ?",
-    a: "Oui. Fidéo Card est léger : il fonctionne sur un téléphone d’entrée de gamme et une connexion lente. Si le réseau tombe, les validations sont mises en attente puis synchronisées au retour de la connexion.",
+    a: "Oui. Fidéo Card est léger : il fonctionne sur un téléphone d’entrée de gamme et une connexion lente. Si le réseau coupe pendant un scan, réessayez dès qu’il revient : rien n’est perdu.",
   },
   {
     q: "Combien de temps pour créer ma carte ?",
@@ -223,7 +224,7 @@ const FAQ = [
   },
   {
     q: "Mes données et celles de mes clients sont-elles protégées ?",
-    a: "Oui. Le consentement pour recevoir des messages est explicite et enregistré, et chaque client peut se désinscrire à tout moment en répondant STOP. Chaque commerce ne voit que ses propres données.",
+    a: "Oui. La politique de confidentialité explique quelles données sont utilisées. Le consentement pour recevoir des messages est explicite et enregistré, et chaque client peut se désinscrire à tout moment en répondant STOP. Chaque commerce ne voit que ses propres données.",
   },
 ];
 
@@ -240,7 +241,7 @@ const ROLES = [
     icon: IconScan,
     who: "L’employé",
     title: "Un scan, un tampon, terminé",
-    text: "Au comptoir, il scanne le QR du client ou tape son numéro. Le tampon s’ajoute, le message WhatsApp part. Si le réseau coupe, on met en attente.",
+    text: "Au comptoir, il scanne le QR du client ou tape son numéro. Le tampon s’ajoute, le message WhatsApp part. Si le réseau coupe, il réessaie dès qu’il revient.",
   },
   {
     kind: "owner" as const,
@@ -254,21 +255,18 @@ const ROLES = [
 const PROFILES = [
   {
     name: "Salon Awa Coiffure",
-    metier: "Coiffure · Médina, Dakar",
+    metier: "Coiffure · Médina, Dakar (exemple)",
     quote: "Avant, on notait les tampons sur des cartons qui se perdaient. Aujourd’hui, Awa voit chaque passage et relance ses clientes avant qu’elles oublient. Les rendez-vous reviennent tout seuls.",
-    stat: "+38 % de retours",
   },
   {
     name: "Chez Fatou Restaurant",
-    metier: "Restauration · Point E",
-    quote: "La roue gagnante et le message de bienvenue sur WhatsApp amusent les clients. Le vendredi, la file s’allonge et les habitués sont les premiers à revenir.",
-    stat: "210 clients sur la carte",
+    metier: "Restauration · Point E (exemple)",
+    quote: "Le message de bienvenue sur WhatsApp amuse les clients. Le vendredi, la file s’allonge et les habitués sont les premiers à revenir.",
   },
   {
     name: "Barber King",
-    metier: "Barbier · Thiès",
+    metier: "Barbier · Thiès (exemple)",
     quote: "Un employé scanne en deux secondes entre deux coupes. Je suis mes chiffres depuis mon téléphone, même quand je ne suis pas au salon.",
-    stat: "5 minutes pour créer la carte",
   },
 ];
 
@@ -410,7 +408,7 @@ export default function Home() {
                 {[
                   "Sans application",
                   "Sans carte bancaire",
-                  "Français et wolof",
+                  "Français (wolof bientôt)",
                   "Prêt en 5 minutes",
                 ].map((item) => (
                   <li key={item} className="flex items-center gap-2">
@@ -431,7 +429,7 @@ export default function Home() {
           {/* bandeau des métiers */}
           <div className="relative border-y border-anthracite/8 bg-white/60 py-4 backdrop-blur">
             <div className="flex overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
-              <div className="animate-marquee flex w-max shrink-0 items-center gap-10 pr-10">
+              <div className="animate-marquee flex w-max shrink-0 items-center gap-10 pr-10" aria-hidden="true">
                 {[...METIERS, ...METIERS].map((m, i) => (
                   <span
                     key={`${m}-${i}`}
@@ -445,6 +443,9 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        {/* ====================== VIDÉO DE PRÉSENTATION ====================== */}
+        <VideoSection />
 
         {/* ========================= COMPRENDRE ========================= */}
         <section className="relative py-20 sm:py-28">
@@ -593,7 +594,7 @@ export default function Home() {
                 <h2 className="text-balance mt-5 text-3xl font-bold leading-[1.12] tracking-tight text-anthracite sm:text-4xl md:text-[44px]">
                   Savez-vous qui revient <span className="text-vert">vraiment</span> ?
                 </h2>
-                <p className="mt-5 text-base leading-relaxed text-anthracite/65 sm:text-lg">
+                <p className="mt-5 text-base leading-relaxed text-anthracite/70 sm:text-lg">
                   Le tableau de bord montre l’essentiel sans jargon : passages du jour, clients
                   actifs, taux de retour, récompenses prêtes. Et il vous dit qui relancer, avec le
                   message déjà écrit.
@@ -601,7 +602,7 @@ export default function Home() {
                 <ul className="mt-7 space-y-4">
                   {[
                     { t: "Segments utiles", d: "VIP, nouveaux, clients à risque, anniversaires, proches d’une récompense." },
-                    { t: "Relances automatiques", d: "Clients inactifs depuis 30 jours, anniversaires, récompenses non utilisées." },
+                    { t: "Relances automatiques", d: "Clients inactifs, anniversaires et récompenses prêtes : relances programmées chaque jour (plan Pro)." },
                     { t: "Plusieurs boutiques et employés", d: "Chaque employé a son PIN, chaque action est tracée." },
                   ].map((b) => (
                     <li key={b.t} className="flex gap-3">
@@ -610,7 +611,7 @@ export default function Home() {
                       </span>
                       <div>
                         <p className="font-semibold text-anthracite">{b.t}</p>
-                        <p className="text-sm leading-relaxed text-anthracite/60">{b.d}</p>
+                        <p className="text-sm leading-relaxed text-anthracite/70">{b.d}</p>
                       </div>
                     </li>
                   ))}
@@ -786,13 +787,13 @@ export default function Home() {
           <div className="mx-auto max-w-7xl px-5 sm:px-8">
             <Reveal>
               <SectionHeader
-                pill="Ils l’utilisent"
+                pill="Exemples d’utilisation"
                 title={
                   <>
                     Des commerces comme <span className="text-vert">le vôtre</span>
                   </>
                 }
-                text="Coiffure, restauration, barbier : voici ce que change une carte de fidélité bien pensée."
+                text="Exemples fictifs : ces situations illustrent l’usage prévu de Fidéo Card. Ce ne sont pas de vrais clients ni des résultats mesurés."
               />
             </Reveal>
             <div className="mt-14 grid gap-5 md:grid-cols-3">
@@ -820,9 +821,6 @@ export default function Home() {
                         <p className="truncate text-xs text-anthracite/55">{p.metier}</p>
                       </div>
                     </figcaption>
-                    <p className="mt-4 inline-flex w-fit items-center rounded-full bg-vert/10 px-3 py-1 text-xs font-bold text-vert">
-                      {p.stat}
-                    </p>
                   </figure>
                 </Reveal>
               ))}
@@ -922,8 +920,8 @@ export default function Home() {
               ))}
             </div>
 
-            <p className="mt-10 text-center text-sm text-anthracite/55">
-              Plusieurs enseignes ou un Club de quartier ?{" "}
+            <p className="mt-10 text-center text-sm text-anthracite/70">
+              Plusieurs boutiques ou plusieurs enseignes ?{" "}
               <Link
                 href="/inscription"
                 className="font-semibold text-vert underline decoration-or decoration-2 underline-offset-4"
@@ -1045,33 +1043,39 @@ export default function Home() {
               </div>
             </div>
             <div className="grid w-full grid-cols-2 gap-8 md:w-auto md:grid-cols-3">
-              <nav aria-label="Produit" className="flex flex-col gap-2.5 text-sm text-anthracite/65">
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-anthracite/40">Produit</p>
-                <a href="#fonctionnalites" className="transition hover:text-vert">Fonctionnalités</a>
-                <a href="#innovations" className="transition hover:text-vert">Innovations</a>
-                <a href="#etapes" className="transition hover:text-vert">Fonctionnement</a>
-                <a href="#tarifs" className="transition hover:text-vert">Tarifs</a>
+              <nav aria-label="Produit" className="flex flex-col items-start gap-1 text-sm text-anthracite/70">
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-anthracite/60">Produit</p>
+                <a href="#fonctionnalites" className="inline-flex min-h-[40px] items-center transition hover:text-vert">Fonctionnalités</a>
+                <a href="#innovations" className="inline-flex min-h-[40px] items-center transition hover:text-vert">Innovations</a>
+                <a href="#video" className="inline-flex min-h-[40px] items-center transition hover:text-vert">Vidéo de démo</a>
+                <a href="#etapes" className="inline-flex min-h-[40px] items-center transition hover:text-vert">Fonctionnement</a>
+                <a href="#tarifs" className="inline-flex min-h-[40px] items-center transition hover:text-vert">Tarifs</a>
               </nav>
-              <nav aria-label="Accès" className="flex flex-col gap-2.5 text-sm text-anthracite/65">
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-anthracite/40">Accès</p>
-                <Link href="/bons-plans" className="transition hover:text-vert">Bons plans</Link>
-                <Link href="/mes-cartes" className="transition hover:text-vert">Mes cartes</Link>
-                <Link href="/connexion" className="transition hover:text-vert">Connexion</Link>
-                <Link href="/inscription" className="font-semibold text-vert transition hover:text-vert-clair">
+              <nav aria-label="Accès" className="flex flex-col items-start gap-1 text-sm text-anthracite/70">
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-anthracite/60">Accès</p>
+                <Link href="/bons-plans" className="inline-flex min-h-[40px] items-center transition hover:text-vert">Bons plans</Link>
+                <Link href="/mes-cartes" className="inline-flex min-h-[40px] items-center transition hover:text-vert">Mes cartes</Link>
+                <Link href="/connexion" className="inline-flex min-h-[40px] items-center transition hover:text-vert">Connexion</Link>
+                <Link href="/inscription" className="inline-flex min-h-[40px] items-center font-semibold text-vert transition hover:text-vert-clair">
                   Créer ma carte
                 </Link>
               </nav>
-              <nav aria-label="Aide" className="flex flex-col gap-2.5 text-sm text-anthracite/65">
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-anthracite/40">Aide</p>
-                <a href="#faq" className="transition hover:text-vert">FAQ</a>
-                <a href="#preinscription" className="transition hover:text-vert">Être rappelé</a>
-                <Link href="/admin/connexion" className="transition hover:text-vert">Admin</Link>
+              <nav aria-label="Aide" className="flex flex-col items-start gap-1 text-sm text-anthracite/70">
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-anthracite/60">Aide</p>
+                <a href="#faq" className="inline-flex min-h-[40px] items-center transition hover:text-vert">FAQ</a>
+                <a href="#preinscription" className="inline-flex min-h-[40px] items-center transition hover:text-vert">Être rappelé</a>
+                <Link href="/contact" className="inline-flex min-h-[40px] items-center transition hover:text-vert">Contact</Link>
               </nav>
             </div>
           </div>
-          <div className="mt-10 flex flex-col gap-3 border-t border-anthracite/8 pt-6 text-xs text-anthracite/50 sm:flex-row sm:items-center sm:justify-between">
-            <p>© 2026 Fidéo Card · Dakar, Sénégal</p>
-            <p>Conditions · Confidentialité · Contact</p>
+          <div className="mt-10 flex flex-col gap-3 border-t border-anthracite/8 pt-6 text-xs text-anthracite/65 sm:flex-row sm:items-center sm:justify-between">
+            <p>© 2026 Fidéo Card · Dakar, Sénégal · Français (wolof bientôt)</p>
+            <nav aria-label="Informations légales" className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <Link href="/conditions" className="transition hover:text-vert">Conditions</Link>
+              <Link href="/confidentialite" className="transition hover:text-vert">Confidentialité</Link>
+              <Link href="/mentions-legales" className="transition hover:text-vert">Mentions légales</Link>
+              <Link href="/contact" className="transition hover:text-vert">Contact</Link>
+            </nav>
           </div>
         </div>
       </footer>

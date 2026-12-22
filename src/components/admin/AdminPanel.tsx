@@ -220,7 +220,7 @@ export function AdminPanel({ totals, merchants, preinscriptions, messages, pendi
     }
 
     return (
-      <div className={`flex items-center gap-2 ${compact ? "" : "justify-end"}`}>
+      <div className={`flex flex-wrap items-center gap-2 ${compact ? "" : "justify-end"}`}>
         <span
           className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ring-1 ${
             m.statut === "actif"
@@ -253,12 +253,12 @@ export function AdminPanel({ totals, merchants, preinscriptions, messages, pendi
   }
 
   return (
-    <div className="min-h-screen bg-creme">
+    <div className="min-h-screen overflow-x-hidden bg-creme">
       {/* Barre supérieure */}
       <header className="sticky top-0 z-30 border-b border-anthracite/8 bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <Link href="/admin" aria-label="Administration Fidéo Card" className="shrink-0">
+            <Link href="/admin" aria-label="Administration Fidéo Card" className="min-w-0 shrink-0">
               <Logo />
             </Link>
             <span className="hidden rounded-full bg-vert/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-vert sm:inline">
@@ -290,13 +290,13 @@ export function AdminPanel({ totals, merchants, preinscriptions, messages, pendi
               messages envoyés.
             </p>
           </div>
-          <div className="flex items-center gap-2 rounded-2xl bg-white px-4 py-3 ring-1 ring-black/5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-vert text-creme">
+          <div className="flex w-full min-w-0 items-center gap-2 rounded-2xl bg-white px-4 py-3 ring-1 ring-black/5 sm:w-auto sm:shrink-0">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-vert text-creme">
               <IconCheck className="h-4 w-4" strokeWidth={2.6} />
             </span>
-            <div>
+            <div className="min-w-0">
               <p className="text-xs font-semibold text-anthracite">Session admin active</p>
-              <p className="text-[11px] text-anthracite/50">Données en direct de la base</p>
+              <p className="text-[11px] text-anthracite/60">Données en direct de la base</p>
             </div>
           </div>
         </div>
@@ -403,7 +403,7 @@ export function AdminPanel({ totals, merchants, preinscriptions, messages, pendi
         <div
           role="tablist"
           aria-label="Sections de l’administration"
-          className="scrollbar-none mt-8 flex gap-1 overflow-x-auto rounded-2xl bg-white p-1.5 ring-1 ring-black/5 sm:w-fit"
+          className="scrollbar-none mt-8 grid grid-cols-2 gap-1 rounded-2xl bg-white p-1.5 ring-1 ring-black/5 sm:flex sm:w-fit sm:gap-1 sm:overflow-x-auto"
         >
           {tabs.map((t) => {
             const active = tab === t.id;
@@ -414,16 +414,19 @@ export function AdminPanel({ totals, merchants, preinscriptions, messages, pendi
                 role="tab"
                 aria-selected={active}
                 onClick={() => setTab(t.id)}
-                className={`inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${
+                className={`inline-flex min-h-[42px] min-w-0 items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold transition sm:shrink-0 sm:gap-2 sm:px-4 sm:text-sm ${
                   active
                     ? "bg-vert text-creme shadow-sm shadow-vert/25"
-                    : "text-anthracite/60 hover:bg-vert/5 hover:text-vert"
+                    : "text-anthracite/70 hover:bg-vert/5 hover:text-vert"
                 }`}
               >
-                {t.label}
+                <span className="truncate">
+                  <span className="sm:hidden">{t.id === "preinscriptions" ? "Demandes" : t.label}</span>
+                  <span className="hidden sm:inline">{t.label}</span>
+                </span>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                    active ? "bg-white/15 text-creme" : "bg-anthracite/5 text-anthracite/55"
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                    active ? "bg-white/15 text-creme" : "bg-anthracite/5 text-anthracite/65"
                   }`}
                 >
                   {t.count}
@@ -594,10 +597,10 @@ export function AdminPanel({ totals, merchants, preinscriptions, messages, pendi
                             </span>
                             <div className="min-w-0 flex-1">
                               <p className="truncate font-bold text-anthracite">{m.nom}</p>
-                              <p className="truncate text-xs text-anthracite/55">
+                              <p className="truncate text-xs text-anthracite/60">
                                 {m.metier} · {[m.quartier, m.ville].filter(Boolean).join(", ")}
                               </p>
-                              <p className="mt-0.5 text-xs text-anthracite/50">
+                              <p className="mt-0.5 break-words text-xs text-anthracite/60">
                                 {phoneFr(m.telephone)} · depuis {dateFr(m.created_at)}
                               </p>
                             </div>
@@ -674,7 +677,7 @@ export function AdminPanel({ totals, merchants, preinscriptions, messages, pendi
                     {preinscriptions.length} demande{preinscriptions.length > 1 ? "s" : ""} · {stats.nouveaux} à traiter
                   </p>
                 </div>
-                <div className="flex gap-1.5">
+                <div className="flex flex-wrap gap-1.5">
                   {STATUTS.map((s) => {
                     const count = preinscriptions.filter((p) => p.statut === s).length;
                     return (
@@ -714,17 +717,17 @@ export function AdminPanel({ totals, merchants, preinscriptions, messages, pendi
                           >
                             {initials(p.commerce)}
                           </span>
-                          <div className="min-w-0">
-                            <p className="truncate font-semibold text-anthracite">{p.commerce}</p>
-                            <p className="truncate text-xs text-anthracite/55">
+                          <div className="min-w-0 flex-1">
+                            <p className="break-words font-semibold text-anthracite">{p.commerce}</p>
+                            <p className="break-words text-xs text-anthracite/65">
                               {p.metier} · {p.ville} · {phoneFr(p.telephone)}
                             </p>
-                            <p className="mt-0.5 text-[11px] text-anthracite/40">
+                            <p className="mt-0.5 text-[11px] text-anthracite/60">
                               Reçue le {dateFr(p.created_at, true)}
                             </p>
                           </div>
                         </div>
-                        <div className="flex shrink-0 items-center gap-2 pl-13 sm:pl-0">
+                        <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:pl-0">
                           <span
                             className={`hidden rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ring-1 sm:inline ${style.className}`}
                           >
@@ -790,14 +793,14 @@ export function AdminPanel({ totals, merchants, preinscriptions, messages, pendi
                     const busy = busyKey === `pay-${p.id}`;
                     return (
                       <li key={p.id} className="flex flex-col gap-3 px-4 py-4 transition hover:bg-creme/40 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold text-anthracite">{p.merchant_nom}</p>
-                          <p className="truncate text-xs text-anthracite/55">
+                        <div className="min-w-0 flex-1">
+                          <p className="break-words font-semibold text-anthracite">{p.merchant_nom}</p>
+                          <p className="break-words text-xs text-anthracite/65">
                             {p.fournisseur === "wave" ? "Wave" : "Orange Money"} · {p.reference} · {dateFr(p.created_at, true)}
                           </p>
                         </div>
-                        <div className="flex shrink-0 items-center gap-2">
-                          <span className="text-sm font-bold tabular-nums text-anthracite">
+                        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+                          <span className="break-words text-sm font-bold tabular-nums text-anthracite">
                             {fcfa(p.montant_fcfa)} · {PLAN_LABELS[p.plan] ?? p.plan}
                           </span>
                           <button
@@ -851,9 +854,9 @@ export function AdminPanel({ totals, merchants, preinscriptions, messages, pendi
                 <ul className="scrollbar-thin max-h-[560px] divide-y divide-anthracite/5 overflow-y-auto">
                   {messages.map((m) => (
                     <li key={m.id} className="flex items-start justify-between gap-3 px-4 py-3.5 text-sm transition hover:bg-creme/40 sm:px-5">
-                      <div className="min-w-0">
-                        <p className="text-[13px] leading-relaxed text-anthracite/85">{m.contenu}</p>
-                        <p className="mt-1 text-[11px] text-anthracite/40">
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words text-[13px] leading-relaxed text-anthracite/85">{m.contenu}</p>
+                        <p className="mt-1 break-words text-[11px] text-anthracite/60">
                           {phoneFr(m.telephone)} · <span className="font-medium">{m.modele}</span> · {dateFr(m.envoye_le, true)}
                         </p>
                       </div>
@@ -885,7 +888,7 @@ export function AdminPanel({ totals, merchants, preinscriptions, messages, pendi
         >
           <div
             role={error ? "alert" : "status"}
-            className={`animate-toast pointer-events-auto flex max-w-md items-start gap-3 rounded-2xl px-4 py-3 text-sm font-semibold shadow-2xl ring-1 ${
+            className={`animate-toast pointer-events-auto flex max-w-[min(28rem,calc(100vw-2rem))] items-start gap-3 rounded-2xl px-4 py-3 text-sm font-semibold shadow-2xl ring-1 ${
               error
                 ? "bg-white text-red-700 ring-red-200"
                 : "bg-vert text-creme ring-vert/40"

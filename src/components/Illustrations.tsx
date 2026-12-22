@@ -109,17 +109,21 @@ export function DashboardIllustration() {
             <p className="text-sm font-bold text-anthracite">Salon Awa Coiffure</p>
           </div>
         </div>
-        <span className="rounded-full bg-vert/10 px-3 py-1 text-[11px] font-bold text-vert">Plan Pro</span>
+                <span className="rounded-full bg-or/25 px-3 py-1 text-[11px] font-bold text-anthracite">Exemple</span>
       </div>
+      <p className="relative mt-1 text-[10px] font-medium uppercase tracking-wider text-anthracite/60">
+        Aperçu fictif du tableau de bord
+      </p>
 
       <div className="relative mt-4 grid grid-cols-3 gap-2.5">
-        {[
+        {
+          [
           { label: "Passages du jour", value: "14", delta: "+3" },
           { label: "Clients actifs", value: "128", delta: "+9" },
           { label: "Taux de retour", value: "62 %", delta: "+4 pts" },
         ].map((s) => (
           <div key={s.label} className="rounded-2xl bg-creme p-3">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-anthracite/45">{s.label}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-anthracite/60">{s.label}</p>
             <p className="mt-1 text-xl font-bold leading-none text-anthracite sm:text-2xl">{s.value}</p>
             <p className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-vert/10 px-1.5 py-0.5 text-[10px] font-bold text-vert">
               ▲ {s.delta}

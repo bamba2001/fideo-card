@@ -6,7 +6,10 @@ import { getSession } from "@/lib/auth";
 import { adminOverview } from "@/lib/queries";
 import { AdminPanel } from "@/components/admin/AdminPanel";
 
-export const metadata = { title: "Administration – Fidéo Card" };
+export const metadata = {
+  title: "Administration – Fidéo Card",
+  robots: { index: false, follow: false, nocache: true },
+};
 
 export default async function AdminPage() {
   await connection();

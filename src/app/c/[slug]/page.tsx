@@ -1,5 +1,6 @@
 export const instant = false;
 
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -9,7 +10,22 @@ import { getProgramBundle } from "@/lib/queries";
 import { Logo } from "@/components/Logo";
 import { JoinForm } from "@/components/client/JoinForm";
 
-export const metadata = { title: "Ma carte de fidélité – Fidéo Card" };
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const merchant = await get<Merchant>("SELECT * FROM merchants WHERE slug = ?", slug);
+  if (!merchant || merchant.statut !== "actif") {
+    return { title: "Carte de fidélité – Fidéo Card", robots: { index: false, follow: false } };
+  }
+  const title = `Carte de fidélité – ${merchant.nom}`;
+  const lieu = [merchant.quartier, merchant.ville].filter(Boolean).join(", ");
+  const description = `Carte de fidélité ${merchant.nom}${lieu ? ` (${lieu})` : ""} : tampons, points, récompenses et suivi WhatsApp avec Fidéo Card. Sans application.`;
+  return {
+    title,
+    description,
+    openGraph: { title, description, type: "website", locale: "fr_SN", siteName: "Fidéo Card" },
+    twitter: { card: "summary_large_image", title, description },
+  };
+}
 
 export default async function JoinPage({
   params,
@@ -77,23 +93,23 @@ export default async function JoinPage({
       <div className="mx-auto -mt-8 max-w-md px-4">
         <div className="rounded-3xl bg-white p-6 shadow-2xl shadow-vert-fonce/15 ring-1 ring-black/5">
           <h2 className="text-lg font-bold text-anthracite">Recevez votre carte</h2>
-          <p className="mb-4 mt-1 text-sm text-anthracite/60">Entrez votre prénom et votre numéro. C&apos;est tout.</p>
+          <p className="mb-4 mt-1 text-sm text-anthracite/70">Entrez votre prénom et votre numéro. C&apos;est tout.</p>
           <JoinForm slug={merchant.slug} merchantNom={merchant.nom} parrain={sp.p?.toUpperCase()} />
         </div>
 
         {offers.length > 0 && (
           <div className="mt-5 flex flex-col gap-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-anthracite/50">Offres en cours</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-anthracite/65">Offres en cours</p>
             {offers.map((o) => (
               <div key={o.id} className="rounded-2xl bg-white p-4 ring-1 ring-black/5">
                 <p className="text-sm font-bold text-anthracite">🎉 {o.titre}</p>
-                {o.texte && <p className="mt-0.5 text-xs text-anthracite/60">{o.texte}</p>}
+                {o.texte && <p className="mt-0.5 text-xs text-anthracite/70">{o.texte}</p>}
               </div>
             ))}
           </div>
         )}
 
-        <p className="mt-8 text-center text-xs text-anthracite/45">
+        <p className="mt-8 text-center text-xs text-anthracite/65">
           Propulsé par <Link href="/" className="font-semibold text-vert underline underline-offset-2">Fidéo Card</Link> · Vos clients reviennent.
         </p>
       </div>

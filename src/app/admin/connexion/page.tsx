@@ -5,7 +5,10 @@ import { getSession } from "@/lib/auth";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { AuthShell } from "@/components/auth/AuthShell";
 
-export const metadata = { title: "Connexion admin – Fidéo Card" };
+export const metadata = {
+  title: "Connexion admin – Fidéo Card",
+  robots: { index: false, follow: false, nocache: true },
+};
 
 export default async function AdminConnexionPage() {
   const s = await getSession();

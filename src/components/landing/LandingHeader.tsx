@@ -3,7 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
-import { IconArrowRight, IconClose, IconMenu } from "@/components/icons";
+import { IconArrowRight, IconClose, IconMenu, IconPlay } from "@/components/icons";
+
+function openVideo() {
+  window.dispatchEvent(new CustomEvent("fideo:open-video"));
+}
 
 const NAV = [
   { href: "#fonctionnalites", label: "Fonctionnalités" },
@@ -100,6 +104,14 @@ export function LandingHeader() {
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">
+          <button
+            type="button"
+            onClick={openVideo}
+            className="hidden min-h-[44px] items-center gap-2 rounded-full border border-anthracite/15 bg-white/70 px-4 text-sm font-semibold text-anthracite transition hover:border-vert/40 hover:text-vert xl:inline-flex"
+          >
+            <IconPlay className="h-3.5 w-3.5 text-vert" />
+            Voir la démo en vidéo
+          </button>
           <Link
             href="/connexion"
             className="hidden text-sm font-semibold text-anthracite/75 transition hover:text-vert sm:inline"
@@ -152,6 +164,17 @@ export function LandingHeader() {
               </a>
             ))}
             <div className="mt-3 grid gap-2 border-t border-anthracite/8 pt-4 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  openVideo();
+                }}
+                className="flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-anthracite/15 bg-white px-5 text-sm font-semibold text-anthracite sm:col-span-2"
+              >
+                <IconPlay className="h-4 w-4 text-vert" />
+                Voir la démo en vidéo
+              </button>
               <Link
                 href="/connexion"
                 onClick={() => setOpen(false)}

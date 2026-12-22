@@ -92,7 +92,8 @@ CREATE TABLE IF NOT EXISTS otp_codes (
 );
 CREATE TABLE IF NOT EXISTS preinscriptions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, commerce TEXT NOT NULL, metier TEXT NOT NULL, telephone TEXT NOT NULL,
-  ville TEXT NOT NULL, statut TEXT NOT NULL DEFAULT 'nouveau', created_at TEXT NOT NULL
+  ville TEXT NOT NULL, statut TEXT NOT NULL DEFAULT 'nouveau', created_at TEXT NOT NULL,
+  consentement INTEGER NOT NULL DEFAULT 0, consentement_texte TEXT NOT NULL DEFAULT '', consentement_le TEXT
 );
 CREATE TABLE IF NOT EXISTS wheel_prizes (
   id INTEGER PRIMARY KEY AUTOINCREMENT, merchant_id INTEGER NOT NULL, libelle TEXT NOT NULL, probabilite INTEGER NOT NULL DEFAULT 10,

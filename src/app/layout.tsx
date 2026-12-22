@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Poppins } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -9,7 +10,10 @@ const poppins = Poppins({
   display: "swap",
 });
 
+const siteUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://fideo-card.vercel.app").replace(/\/$/, "");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "Fidéo Card – Vos clients reviennent.",
   description:
     "La carte de fidélité digitale pensée pour le Sénégal : numéro de téléphone, WhatsApp et paiement mobile. Sans application. Prête en 5 minutes.",
@@ -29,6 +33,13 @@ export const metadata: Metadata = {
     locale: "fr_SN",
     type: "website",
     siteName: "Fidéo Card",
+    url: siteUrl,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Fidéo Card – Vos clients reviennent.",
+    description:
+      "La carte de fidélité digitale pensée pour le Sénégal. Sans application, prête en 5 minutes.",
   },
 };
 
@@ -44,7 +55,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <style>{`.reveal{opacity:1 !important;transform:none !important}`}</style>
         </noscript>
       </head>
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        {children}
+        <Analytics />
+      </body>
     </html>
   );
 }
