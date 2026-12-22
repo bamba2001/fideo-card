@@ -10,9 +10,8 @@ function openVideo() {
 }
 
 const NAV = [
-  { href: "#fonctionnalites", label: "Fonctionnalités" },
-  { href: "#innovations", label: "Innovations" },
-  { href: "#etapes", label: "Fonctionnement" },
+  { href: "#fonctionnement", label: "Fonctionnement" },
+  { href: "#tableau-de-bord", label: "Tableau de bord" },
   { href: "#tarifs", label: "Tarifs" },
   { href: "#faq", label: "FAQ" },
 ];
@@ -104,14 +103,6 @@ export function LandingHeader() {
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <button
-            type="button"
-            onClick={openVideo}
-            className="hidden min-h-[44px] items-center gap-2 rounded-full border border-anthracite/15 bg-white/70 px-4 text-sm font-semibold text-anthracite transition hover:border-vert/40 hover:text-vert xl:inline-flex"
-          >
-            <IconPlay className="h-3.5 w-3.5 text-vert" />
-            Voir la démo en vidéo
-          </button>
           <Link
             href="/connexion"
             className="hidden text-sm font-semibold text-anthracite/75 transition hover:text-vert sm:inline"

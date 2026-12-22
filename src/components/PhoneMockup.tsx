@@ -132,18 +132,18 @@ export function PhoneMockup() {
         <p className="mt-1 text-right text-[9px] text-anthracite/40">9:41</p>
       </div>
 
-      {/* bulle paiement */}
-      <div className="animate-pop delay-4 absolute -bottom-4 -right-1 z-20 w-[196px] rounded-2xl rounded-br-md bg-white p-3 shadow-xl shadow-anthracite/15 ring-1 ring-black/5 sm:-right-8 sm:w-[210px]">
+      {/* repère récompense */}
+      <div className="animate-pop delay-4 absolute -bottom-3 -right-1 z-20 w-[196px] rounded-2xl rounded-br-md bg-white p-3 shadow-xl shadow-anthracite/15 ring-1 ring-black/5 sm:-right-8 sm:w-[210px]">
         <div className="flex items-center gap-2">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-vert text-creme">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-or text-anthracite">
             <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="m5 12.5 4.5 4.5L19 7" />
             </svg>
           </span>
           <div>
-            <p className="text-[11px] font-bold text-anthracite">Paiement reçu</p>
-            <p className="text-[10.5px] leading-tight text-anthracite/65">
-              <span className="font-semibold text-vert">+15 points</span> ajoutés automatiquement
+            <p className="text-[11px] font-bold text-anthracite">7e tampon validé</p>
+            <p className="text-[10.5px] leading-tight text-anthracite/70">
+              <span className="font-semibold text-vert">Plus que 3</span> avant la coiffure offerte
             </p>
           </div>
         </div>

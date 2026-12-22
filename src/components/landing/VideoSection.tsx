@@ -9,11 +9,7 @@ export const OPEN_VIDEO_EVENT = "fideo:open-video";
 
 function Poster({ compact = false }: { compact?: boolean }) {
   return (
-    <div
-      className={`relative flex w-full flex-col items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-vert to-vert-fonce text-center text-creme ${
-        compact ? "aspect-video" : "aspect-video"
-      }`}
-    >
+    <div className="relative flex aspect-video w-full flex-col items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-vert to-vert-fonce text-center text-creme">
       <div className="bg-grid-light pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
       <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-or/25 blur-3xl" aria-hidden="true" />
       <div className="pointer-events-none absolute -bottom-20 -left-12 h-56 w-56 rounded-full bg-vert-clair/60 blur-3xl" aria-hidden="true" />
@@ -31,8 +27,8 @@ function Poster({ compact = false }: { compact?: boolean }) {
         Vidéo bientôt disponible
       </p>
       {!compact && (
-        <p className="relative mt-3 max-w-xs px-4 text-xs text-creme/75">
-          En attendant la vidéo, essayez la carte de démonstration.
+        <p className="relative mt-3 max-w-xs px-4 text-xs text-creme/80">
+          En attendant, ouvrez la carte de démonstration.
         </p>
       )}
     </div>
@@ -41,8 +37,7 @@ function Poster({ compact = false }: { compact?: boolean }) {
 
 /**
  * Section « Fidéo Card en 90 secondes » + fenêtre vidéo.
- * La vidéo n'est pas encore fournie : le poster et la mention « Vidéo bientôt disponible »
- * s'affichent, avec un accès à la carte de démo. Aucun lecteur vide.
+ * La vidéo n'est pas encore fournie : poster et mention « Vidéo bientôt disponible ».
  */
 export function VideoSection() {
   const [open, setOpen] = useState(false);
@@ -66,28 +61,28 @@ export function VideoSection() {
 
   return (
     <>
-      <section id="video" className="relative scroll-mt-24 py-16 sm:py-20">
+      <section id="video" className="relative scroll-mt-20 py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
-          <div className="grid items-center gap-8 rounded-[32px] border border-anthracite/8 bg-white/70 p-6 shadow-sm sm:p-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 lg:p-10">
+          <div className="grid items-center gap-8 rounded-[32px] border border-anthracite/8 bg-white/70 p-6 sm:p-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 lg:p-10">
             <div>
-              <p className="inline-flex items-center gap-2 rounded-full bg-vert/8 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-vert ring-1 ring-vert/15">
+              <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-vert">
                 <span className="h-1.5 w-1.5 rounded-full bg-or" aria-hidden="true" />
-                Démonstration
+                Visite guidée
               </p>
-              <h2 className="text-balance mt-5 text-3xl font-bold leading-[1.12] tracking-tight text-anthracite sm:text-4xl">
+              <h2 className="text-balance mt-4 text-3xl font-bold leading-[1.12] tracking-tight text-anthracite sm:text-4xl">
                 Fidéo Card en <span className="text-vert">90 secondes</span>
               </h2>
               <p className="mt-4 text-base leading-relaxed text-anthracite/70">
-                Le problème des cartes papier, la solution avec le QR et WhatsApp, et ce que vous
-                voyez dans votre tableau de bord. La vidéo est en préparation ; en attendant, testez
-                la carte de démonstration.
+                La vidéo de présentation est en préparation. D’ici sa sortie, la façon la plus
+                simple de voir le produit est d’ouvrir la carte de démonstration : la carte du
+                client, les tampons et la récompense s’affichent comme sur un vrai téléphone.
               </p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Link
-                  href="/inscription"
+                  href="/c/salon-awa-coiffure"
                   className="group inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-vert px-6 py-3 text-sm font-bold text-creme shadow-lg shadow-vert/25 transition hover:-translate-y-0.5 hover:bg-vert-clair"
                 >
-                  Créer ma carte gratuitement
+                  Ouvrir la carte de démonstration
                   <IconArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
                 </Link>
                 <button
@@ -137,7 +132,7 @@ export function VideoSection() {
             </div>
             <Poster compact />
             <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs leading-relaxed text-anthracite/65">
+              <p className="text-xs leading-relaxed text-anthracite/70">
                 La vidéo sous-titrée (français et wolof) sera ajoutée ici dès sa livraison.
               </p>
               <Link

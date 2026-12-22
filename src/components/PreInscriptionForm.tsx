@@ -49,10 +49,10 @@ export function PreInscriptionForm() {
         <span className="flex h-14 w-14 items-center justify-center rounded-full bg-or text-anthracite">
           <IconCheck className="h-7 w-7" />
         </span>
-        <h3 className="mt-4 text-xl font-bold">Merci, c’est noté !</h3>
+        <h3 className="mt-4 text-xl font-bold">C’est noté, merci !</h3>
         <p className="mt-2 max-w-xs text-sm text-creme/85">
-          Notre équipe vous contacte sur WhatsApp, généralement sous 24 h ouvrées, pour créer votre
-          carte avec vous. En attendant, préparez votre logo et votre récompense préférée.
+          Nous vous écrivons sur WhatsApp, généralement sous 24 h ouvrées, pour fixer un moment
+          d’échange. Vous pouvez préparer votre logo et la récompense que vous voulez offrir.
         </p>
         <button
           type="button"
@@ -161,13 +161,13 @@ export function PreInscriptionForm() {
         disabled={status === "sending"}
         className="group inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-or px-6 py-3 text-[15px] font-bold text-anthracite shadow-lg shadow-or/30 transition hover:-translate-y-0.5 hover:bg-or-clair disabled:cursor-wait disabled:opacity-70"
       >
-        {status === "sending" ? "Envoi en cours…" : "Créer ma carte gratuitement"}
+        {status === "sending" ? "Envoi en cours…" : "Demander à être rappelé"}
         {status !== "sending" && (
           <IconArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
         )}
       </button>
       <p className="text-center text-xs text-anthracite/65">
-        Sans engagement. Nous vous rappelons sur WhatsApp, généralement sous 24 h ouvrées.
+        Sans engagement. Réponse par WhatsApp, généralement sous 24 h ouvrées.
       </p>
     </form>
   );
